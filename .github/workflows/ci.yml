@@ -1,0 +1,57 @@
+name: CI Checks
+
+on:
+  push:
+    branches: [main, template]
+  pull_request:
+    branches: [main, template]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Code Quality & Performance Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - name: Setup Node.js & GitHub Packages Auth
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@keel-ui"
+
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.KEEL_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: pnpm install --frozen-lockfile
+
+      - name: Agent Rules & Skills Validation
+        run: |
+          pnpm check:skills
+          pnpm check:agents
+
+      - name: Verify (Full Lint with Cycle Check & Type Check)
+        run: pnpm verify
+
+      - name: Performance & Bundle Budget Test
+        run: pnpm test
+
+      - name: Build Test
+        run: pnpm build
