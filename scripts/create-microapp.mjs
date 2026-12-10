@@ -106,6 +106,13 @@ async function copyDir(src, dest, options = {}, rootSrc = src) {
     }
     if (entry.isDirectory()) {
       await copyDir(srcPath, destPath, options, rootSrc)
+    } else if (entry.isSymbolicLink()) {
+      const linkTarget = await fs.readlink(srcPath)
+      try {
+        await fs.symlink(linkTarget, destPath)
+      } catch {
+        await fs.copyFile(srcPath, destPath)
+      }
     } else if (entry.isFile()) {
       await fs.copyFile(srcPath, destPath)
     }
@@ -246,7 +253,10 @@ function compareStableVersions(a, b) {
 
 async function getLatestVersion(packageName) {
   try {
-    const { stdout } = await exec(`npm view ${packageName} versions --json --registry=https://registry.npmmirror.com/`, { timeout: 6000 })
+    const { stdout } = await exec(`npm view ${packageName} versions --json`, {
+      cwd: path.resolve(path.join(__dirname, '..')),
+      timeout: 6000,
+    })
     const rawVersions = JSON.parse(stdout)
     const versions = (Array.isArray(rawVersions) ? rawVersions : [rawVersions]).filter(
       version => typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
@@ -521,6 +531,10 @@ async function main() {
     ],
   })
 
+  // 排除模板历史归档内容后，保留 specs/archive 空目录占位，确保新建工程通过 pnpm check:agents
+  await ensureDir(path.join(targetRoot, 'specs/archive'))
+  await fs.writeFile(path.join(targetRoot, 'specs/archive/.gitkeep'), '', 'utf8')
+
   // 只移除脚手架专用脚本，保留项目运行时依赖的脚本
   await deletePath(path.join(targetRoot, 'scripts/create-microapp.mjs'))
   await deletePath(path.join(targetRoot, 'scripts/update-keel-versions.mjs'))
@@ -611,16 +625,17 @@ async function main() {
   // Remove scaffold UI & api in generated project
   await deletePath(path.join(targetRoot, 'packages/src/views/Scaffold'))
   await deletePath(path.join(targetRoot, 'packages/src/api/scaffold.ts'))
-  // Remove scaffold route from router
+  // Remove scaffold route from router only if present (avoid breaking trailing commas / Prettier format)
   const routerPath = path.join(targetRoot, 'packages/src/router/index.ts')
-  await replaceInFile(routerPath, [[/\s*,\s*\{\s*path:\s*['"]\/scaffold['"][\s\S]*?\}\s*,?\s*/m, '']])
-  // 兜底：若未匹配到前置逗号的场景，尝试移除对象及其后逗号
-  await replaceInFile(routerPath, [[/\{\s*path:\s*['"]\/scaffold['"][\s\S]*?\}\s*,?/m, '']])
-  // 清理可能残留的 "}},]" 之类语法
-  await replaceInFile(routerPath, [
-    [/\}\},\s*\]/m, '}]'],
-    [/\},\s*\]/m, '}]']
-  ])
+  if (await pathExists(routerPath)) {
+    const routerRaw = await fs.readFile(routerPath, 'utf8')
+    if (/path:\s*['"]\/scaffold['"]/.test(routerRaw)) {
+      await replaceInFile(routerPath, [
+        [/\n?\s*\{\s*path:\s*['"]\/scaffold['"][\s\S]*?\},?\n?/m, '\n'],
+        [/,\s*,/g, ','],
+      ])
+    }
+  }
   // Remove scaffold proxy from vite config if present
   await replaceInFile(path.join(targetRoot, 'packages/vite.config.ts'), [
     [/,\s*['"]\/scaffold-api['"]:\s*\{[\s\S]*?\}\s*/m, '']
