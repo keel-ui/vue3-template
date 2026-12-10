@@ -22,7 +22,6 @@
 - file-export-download: .agents/skills/file-export-download/SKILL.md
 - vue3-best-practices: .agents/skills/vue3-best-practices/SKILL.md
 - frontend-commit: .agents/skills/frontend-commit/SKILL.md
-- java-backend-commit: .agents/skills/java-backend-commit/SKILL.md
 - use-table-height: .agents/skills/use-table-height/SKILL.md
 - use-tree-height: .agents/skills/use-tree-height/SKILL.md
 - use-url-state: .agents/skills/use-url-state/SKILL.md

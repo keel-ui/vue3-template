@@ -38,14 +38,64 @@ export const normalizeRegistry = url => {
 };
 
 /**
- * 从 .npmrc 文本中解析 registry 配置。
+ * 展开 .npmrc 值中的 ${ENV_VAR} 占位符；若引用了未定义环境变量则返回空串，防止误发字面量占位符。
+ *
+ * @param {string} value 原始值
+ * @param {Record<string, string | undefined>} [env={}] 环境变量
+ * @returns {string}
+ */
+const expandEnvVars = (value, env = {}) => {
+  let hasMissing = false;
+  const expanded = String(value).replace(/\$\{([^}]+)\}/g, (_, name) => {
+    const resolved = env[name];
+    if (resolved === undefined || resolved === '') {
+      hasMissing = true;
+      return '';
+    }
+    return String(resolved);
+  });
+  return hasMissing ? '' : expanded;
+};
+
+/**
+ * 规范化 .npmrc 鉴权前缀键（去除协议、双斜杠与末尾斜杠，并统一小写）。
+ *
+ * @param {string | undefined} rawKey 原始主机或路径前缀
+ * @returns {string}
+ */
+const normalizeAuthKey = rawKey =>
+  String(rawKey || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^\/\//, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+
+/**
+ * 去除 .npmrc 取值首尾成对引号。
+ *
+ * @param {string} raw 原始字符串
+ * @returns {string}
+ */
+const stripQuotes = raw => {
+  const trimmed = String(raw || '').trim();
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+};
+
+/**
+ * 从 .npmrc 文本中解析 registry 与按域名/路径索引的 _authToken 配置。
  *
  * @param {string} content .npmrc 文件内容
- * @returns {{ scopedRegistry?: string, defaultRegistry?: string }}
+ * @param {Record<string, string | undefined>} [env={}] 用于展开 ${VAR} 的环境变量
+ * @returns {{ scopedRegistry?: string, defaultRegistry?: string, authTokens: Record<string, string> }}
  */
-export const parseNpmrcRegistry = content => {
+export const parseNpmrcRegistry = (content, env = {}) => {
   let scopedRegistry;
   let defaultRegistry;
+  const authTokens = {};
 
   const lines = content.split('\n');
   for (const rawLine of lines) {
@@ -55,42 +105,187 @@ export const parseNpmrcRegistry = content => {
     }
     const matchScoped = /^@keel-ui:registry\s*=\s*(.+)$/.exec(line);
     if (matchScoped) {
-      scopedRegistry = normalizeRegistry(matchScoped[1]);
+      scopedRegistry = normalizeRegistry(stripQuotes(matchScoped[1]));
       continue;
     }
     const matchDefault = /^registry\s*=\s*(.+)$/.exec(line);
     if (matchDefault) {
-      defaultRegistry = normalizeRegistry(matchDefault[1]);
+      defaultRegistry = normalizeRegistry(stripQuotes(matchDefault[1]));
+      continue;
+    }
+    const matchAuth = /^\/\/(.+?)\/?:_authToken\s*=\s*(.+)$/.exec(line);
+    if (matchAuth) {
+      const key = normalizeAuthKey(matchAuth[1]);
+      const token = expandEnvVars(stripQuotes(matchAuth[2]), env).trim();
+      if (key && token) {
+        authTokens[key] = token;
+      }
     }
   }
 
-  return { scopedRegistry, defaultRegistry };
+  return { scopedRegistry, defaultRegistry, authTokens };
 };
 
 /**
- * 按优先级解析用于查询 @keel-ui/* 的 registry 地址：
- * npm_config_registry > 项目 .npmrc 的 @keel-ui:registry / registry > https://registry.npmjs.org/
+ * 读取显式作用域环境变量 npm_config_@keel-ui:registry（兼容大小写键名）。
+ *
+ * @param {Record<string, string | undefined>} [env=process.env] 环境变量
+ * @returns {string}
+ */
+export const getScopedRegistryEnv = (env = process.env) => {
+  if (!env || typeof env !== 'object') return '';
+  for (const [key, value] of Object.entries(env)) {
+    if (key.toLowerCase() === 'npm_config_@keel-ui:registry' && value && String(value).trim()) {
+      return normalizeRegistry(value);
+    }
+  }
+  return '';
+};
+
+/**
+ * 解析用户级 .npmrc 路径（仅依赖传入的 env，保证单测传入 env={} 时完全隔离宿主机 ~/.npmrc）。
+ *
+ * @param {Record<string, string | undefined>} [env=process.env] 环境变量
+ * @returns {string}
+ */
+const resolveUserNpmrcPath = (env = process.env) => {
+  if (!env || typeof env !== 'object') return '';
+  if (env.npm_config_userconfig && String(env.npm_config_userconfig).trim()) {
+    return String(env.npm_config_userconfig).trim();
+  }
+  const home = env.HOME || env.USERPROFILE;
+  return home ? path.join(home, '.npmrc') : '';
+};
+
+/**
+ * 安全读取并解析指定 .npmrc 文件；文件不存在或不可读时返回空结构。
+ *
+ * @param {string} filePath .npmrc 文件路径
+ * @param {Record<string, string | undefined>} [env={}] 环境变量
+ * @returns {Promise<{ scopedRegistry?: string, defaultRegistry?: string, authTokens: Record<string, string> }>}
+ */
+const readNpmrcFile = async (filePath, env = {}) => {
+  if (!filePath || !(await pathExists(filePath))) {
+    return { authTokens: {} };
+  }
+  try {
+    const content = await fs.readFile(filePath, 'utf8');
+    return parseNpmrcRegistry(content, env);
+  } catch {
+    return { authTokens: {} };
+  }
+};
+
+/**
+ * 按 npm/pnpm 标准作用域优先级解析用于查询 @keel-ui/* 的 registry 地址：
+ * 1. 环境变量 npm_config_@keel-ui:registry
+ * 2. 项目 .npmrc 的 @keel-ui:registry
+ * 3. 用户 ~/.npmrc 的 @keel-ui:registry
+ * 4. 环境变量 npm_config_registry（未限定作用域的默认源）
+ * 5. 项目 .npmrc 的 registry
+ * 6. 用户 ~/.npmrc 的 registry
+ * 7. 官方源 https://registry.npmjs.org
  *
  * @param {string} projectRoot 生成项目根目录
  * @param {Record<string, string | undefined>} [env=process.env] 环境变量
  * @returns {Promise<string>} 规范化后的 registry 地址
  */
 export const resolveProjectRegistry = async (projectRoot, env = process.env) => {
-  if (env.npm_config_registry && env.npm_config_registry.trim()) {
+  const scopedEnv = getScopedRegistryEnv(env);
+  if (scopedEnv) return scopedEnv;
+
+  const projectNpmrcPath = projectRoot ? path.join(projectRoot, '.npmrc') : '';
+  const userNpmrcPath = resolveUserNpmrcPath(env);
+  const [projectCfg, userCfg] = await Promise.all([
+    readNpmrcFile(projectNpmrcPath, env),
+    userNpmrcPath && userNpmrcPath !== projectNpmrcPath
+      ? readNpmrcFile(userNpmrcPath, env)
+      : Promise.resolve({ authTokens: {} }),
+  ]);
+
+  if (projectCfg.scopedRegistry) return projectCfg.scopedRegistry;
+  if (userCfg.scopedRegistry) return userCfg.scopedRegistry;
+
+  if (env?.npm_config_registry && String(env.npm_config_registry).trim()) {
     return normalizeRegistry(env.npm_config_registry);
   }
 
-  const npmrcPath = path.join(projectRoot, '.npmrc');
-  if (await pathExists(npmrcPath)) {
-    try {
-      const content = await fs.readFile(npmrcPath, 'utf8');
-      const { scopedRegistry, defaultRegistry } = parseNpmrcRegistry(content);
-      if (scopedRegistry) return scopedRegistry;
-      if (defaultRegistry) return defaultRegistry;
-    } catch {}
-  }
+  if (projectCfg.defaultRegistry) return projectCfg.defaultRegistry;
+  if (userCfg.defaultRegistry) return userCfg.defaultRegistry;
 
   return OFFICIAL_REGISTRY;
+};
+
+/**
+ * 从鉴权映射表中按最长前缀匹配目标 registry 对应的 Bearer Token。
+ *
+ * @param {string} targetKey 目标 host+pathname（小写无尾斜杠）
+ * @param {Record<string, string>} authTokens 规范化前缀到 Token 的映射
+ * @returns {string | undefined}
+ */
+const matchAuthToken = (targetKey, authTokens) => {
+  let bestKey = '';
+  let bestToken;
+  for (const [key, token] of Object.entries(authTokens || {})) {
+    if (!key || !token) continue;
+    if (targetKey === key || targetKey.startsWith(`${key}/`)) {
+      if (key.length > bestKey.length) {
+        bestKey = key;
+        bestToken = token;
+      }
+    }
+  }
+  return bestToken;
+};
+
+/**
+ * 解析目标 registry 对应的私有源 _authToken（仅用于请求匹配源的 Authorization 头，严禁日志输出）。
+ * 优先级：npm_config_//<host>/:_authToken 环境变量 > 项目 .npmrc > 用户 ~/.npmrc。
+ *
+ * @param {string} registry 目标 registry URL
+ * @param {string} projectRoot 生成项目根目录
+ * @param {Record<string, string | undefined>} [env=process.env] 环境变量
+ * @returns {Promise<string | undefined>}
+ */
+export const resolveRegistryAuthToken = async (registry, projectRoot, env = process.env) => {
+  let targetKey = '';
+  try {
+    const parsed = new URL(normalizeRegistry(registry));
+    targetKey = normalizeAuthKey(`${parsed.host}${parsed.pathname}`);
+  } catch {
+    return undefined;
+  }
+  if (!targetKey) return undefined;
+
+  if (env && typeof env === 'object') {
+    const envTokens = {};
+    for (const [key, value] of Object.entries(env)) {
+      const m = /^npm_config_\/\/(.+?)\/?:_authToken$/i.exec(key);
+      if (m && value && String(value).trim()) {
+        const normKey = normalizeAuthKey(m[1]);
+        const token = expandEnvVars(stripQuotes(value), env).trim();
+        if (normKey && token) {
+          envTokens[normKey] = token;
+        }
+      }
+    }
+    const matchedEnv = matchAuthToken(targetKey, envTokens);
+    if (matchedEnv) return matchedEnv;
+  }
+
+  const projectNpmrcPath = projectRoot ? path.join(projectRoot, '.npmrc') : '';
+  const projectCfg = await readNpmrcFile(projectNpmrcPath, env);
+  const matchedProject = matchAuthToken(targetKey, projectCfg.authTokens);
+  if (matchedProject) return matchedProject;
+
+  const userNpmrcPath = resolveUserNpmrcPath(env);
+  if (userNpmrcPath && userNpmrcPath !== projectNpmrcPath) {
+    const userCfg = await readNpmrcFile(userNpmrcPath, env);
+    const matchedUser = matchAuthToken(targetKey, userCfg.authTokens);
+    if (matchedUser) return matchedUser;
+  }
+
+  return undefined;
 };
 
 /**
@@ -172,10 +367,14 @@ export const fetchPackageMetadata = async (pkgName, registry, options = {}) => {
 
     const requestPromise = (async () => {
       try {
+        const headers = {
+          accept: 'application/json, application/vnd.npm.install-v1+json; q=0.8',
+        };
+        if (options.authToken) {
+          headers.authorization = `Bearer ${options.authToken}`;
+        }
         const response = await fetchImpl(targetUrl, {
-          headers: {
-            accept: 'application/json, application/vnd.npm.install-v1+json; q=0.8',
-          },
+          headers,
           signal: controller.signal,
         });
         if (response?.status === 404) {
@@ -251,10 +450,14 @@ export const checkPackageVersionExists = async (pkgName, version, registry, opti
 
   const requestPromise = (async () => {
     try {
+      const headers = {
+        accept: 'application/json, application/vnd.npm.install-v1+json; q=0.8',
+      };
+      if (options.authToken) {
+        headers.authorization = `Bearer ${options.authToken}`;
+      }
       const response = await fetchImpl(targetUrl, {
-        headers: {
-          accept: 'application/json, application/vnd.npm.install-v1+json; q=0.8',
-        },
+        headers,
         signal: controller.signal,
       });
       return response?.status === 200 || (response?.ok && response?.status === undefined);
@@ -293,10 +496,28 @@ export const resolveLatestPackageVersion = async (pkgName, projectRegistry, opti
     };
   }
 
-  // 非官方源（如 npmmirror/私有源）：并发查询项目 registry 与官方 npmjs
+  // 带鉴权私有源或 GitHub Packages 为 @keel-ui/* 权威源：仅查目标源，不向 npmjs.org 透传凭据或产生无效 404 对比
+  const isPrivateAuthoritative = Boolean(options.authToken) || /npm\.pkg\.github\.com/i.test(normProjectReg);
+  if (isPrivateAuthoritative) {
+    const projectResult = await fetchPackageMetadata(pkgName, normProjectReg, options);
+    const projectLatest = projectResult?.latest;
+    if (!projectLatest) {
+      return {
+        resolvedVersion: null,
+        warning: `当前源 (${normProjectReg}) 无法获取 ${pkgName} 最新元数据，已保留模板版本`,
+      };
+    }
+    return {
+      resolvedVersion: projectLatest,
+      peerDependencies: projectResult?.peerDependencies,
+    };
+  }
+
+  // 非官方源（如 npmmirror/无鉴权内网源）：并发查询项目 registry 与官方 npmjs（严禁透传 authToken 至官方源）
+  const officialOptions = { ...options, authToken: undefined };
   const [projectResult, officialResult] = await Promise.all([
     fetchPackageMetadata(pkgName, normProjectReg, options),
-    fetchPackageMetadata(pkgName, OFFICIAL_REGISTRY, options),
+    fetchPackageMetadata(pkgName, OFFICIAL_REGISTRY, officialOptions),
   ]);
 
   const projectLatest = projectResult?.latest;
@@ -569,8 +790,9 @@ export const syncDependencies = async (targetProjectRoot, options = {}) => {
     return { updates, lockfile: 'unchanged', hasVersionChange: false, warnings };
   }
 
-  // 3. 解析 registry
+  // 3. 解析 registry 与匹配私有源鉴权（鉴权仅用于请求头，严禁写入日志或返回体）
   const projectRegistry = await resolveProjectRegistry(targetProjectRoot, env);
+  const authToken = offline ? undefined : await resolveRegistryAuthToken(projectRegistry, targetProjectRoot, env);
 
   // 4. 若为 offline 模式，完全跳过网络请求
   if (offline) {
@@ -600,6 +822,7 @@ export const syncDependencies = async (targetProjectRoot, options = {}) => {
         timeoutMs: SINGLE_PKG_TIMEOUT_MS,
         fetchImpl,
         signal: totalController.signal,
+        authToken,
       });
       return { pkgName, ...res };
     } catch {

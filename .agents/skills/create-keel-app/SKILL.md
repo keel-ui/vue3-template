@@ -5,7 +5,7 @@ description: 新建或初始化 Keel 微前端微应用工程首选入口，通�
 
 # 新建 Keel 微前端微应用工程
 
-本 Skill 是面向用户与 AI 智能体新建微应用工程的**首选顶层入口**，采用极薄封装理念，通过标准化参数推导与交互预检，最终调用官方 `@keel-ui/create` CLI（即 `npm create keel-app`）完成代码生成。
+本 Skill 是面向用户与 AI 智能体新建微应用工程的**首选顶层入口**，采用极薄封装理念，通过标准化参数推导与交互预检，最终调用官方 `@keel-ui/create` CLI（`npx -y @keel-ui/create`）完成代码生成。
 
 > [!NOTE]
 > 在线网络环境下优先使用本 Skill。若处于完全离线环境或无法连通 npm，请使用内部离线 Skill `keel-create-microapp`（仅内部 sync:skills 分发可用）。
@@ -105,7 +105,7 @@ npx -y @keel-ui/skills-cli@latest sync
 2. **完全离线 / 无 npm 降级通道**：
    先检查 `.agents/skills/keel-create-microapp/scripts/create.mjs` 是否存在（仅内部 sync:skills 分发提供）：
    - 存在：执行下方离线脚本；
-   - 不存在：告知用户当前环境无离线方案，需恢复 npm 网络后再使用 `npm create keel-app`，禁止自行拼装工程。
+   - 不存在：告知用户当前环境无离线方案，需恢复网络后再使用 `npx -y @keel-ui/create`，禁止自行拼装工程。
    ```bash
    node .agents/skills/keel-create-microapp/scripts/create.mjs \
      --name "<appName>" \

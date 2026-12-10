@@ -106,7 +106,7 @@ axiosInstance.interceptors.request.use(config => {
 ## 交付检查清单
 
 - 运行项目 check:i18n，检查键、占位符、调用、协商、禁用存储、乱序请求、失败重试和卸载取消。
-- 运行类型检查、组件回归及构建；模板还需普通、JSP、独立模式验证。
+- 运行类型检查、组件回归及构建；模板还需微前端与独立模式验证。
 - 原浏览器验证简→繁→英→简；登录页保留输入；系统内确认取消不改状态、确认后重载保留 URL 和登录态；核对菜单/业务请求语言。热切换组件另验输入、校验、分页和 KeepAlive。
 - 使用真实 tarball 验证 locale 子路径的 Node exports、类型和浏览器构建；检查语言入口没有静态引入 Monaco/Univer/VXE/Formily。
 - 文档 Demo 必须使用真实 API；更新 packages/skills 后同步文档及受控投影，运行 Skills、文档和 LLM 资料一致性检查。

@@ -71,11 +71,13 @@ export {
   compareSemver,
   fetchPackageMetadata,
   finalizeLockfile,
+  getScopedRegistryEnv,
   OFFICIAL_REGISTRY,
   parseSemverTuple,
   parseVersionSpec,
   resolveLatestPackageVersion,
   resolveProjectRegistry,
+  resolveRegistryAuthToken,
   syncDependencies,
   tryRegenerateLockfile,
 } from './deps.mjs';
