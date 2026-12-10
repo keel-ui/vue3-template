@@ -29,7 +29,7 @@ export const BRANCH_PATTERN = /^(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 export const DEFAULT_PROXY_TARGET = 'http://127.0.0.1:3000';
 
 /**
- * 默认微应用模板仓库地址（GitHub 公开仓库）。
+ * 默认微应用模板仓库地址（GitHub 私有仓库，需本机已配置对应 Git 访问凭据）。
  * 环境变量 KEEL_FRONTEND_TEMPLATE_URL 由 resolveOptions 在运行时读取。
  */
 export const DEFAULT_TEMPLATE_URL = 'https://github.com/keel-ui/vue3-template.git';
