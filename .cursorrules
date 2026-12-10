@@ -6,38 +6,20 @@
 # AI Assistant: When a user request matches a skill, you MUST read the corresponding SKILL.md file.
 
 - keel-ui-business-page-generation: .agents/skills/keel-ui-business-page-generation/SKILL.md
-- theme-token-usage: .agents/skills/theme-token-usage/SKILL.md
-- component-selection-imports: .agents/skills/component-selection-imports/SKILL.md
-- page-skeleton: .agents/skills/page-skeleton/SKILL.md
 - page-list-module: .agents/skills/page-list-module/SKILL.md
 - page-form-module: .agents/skills/page-form-module/SKILL.md
-- ktable-usage: .agents/skills/ktable-usage/SKILL.md
-- kedit-table-usage: .agents/skills/kedit-table-usage/SKILL.md
 - ktree-usage: .agents/skills/ktree-usage/SKILL.md
-- ksheet-usage: .agents/skills/ksheet-usage/SKILL.md
-- kcondition-builder-usage: .agents/skills/kcondition-builder-usage/SKILL.md
-- kfile-import-usage: .agents/skills/kfile-import-usage/SKILL.md
-- prototype-page-acceptance: .agents/skills/prototype-page-acceptance/SKILL.md
 - api-integration: .agents/skills/api-integration/SKILL.md
 - file-export-download: .agents/skills/file-export-download/SKILL.md
-- vue3-best-practices: .agents/skills/vue3-best-practices/SKILL.md
-- frontend-commit: .agents/skills/frontend-commit/SKILL.md
-- use-table-height: .agents/skills/use-table-height/SKILL.md
-- use-tree-height: .agents/skills/use-tree-height/SKILL.md
-- use-url-state: .agents/skills/use-url-state/SKILL.md
-- use-polling-task: .agents/skills/use-polling-task/SKILL.md
-- keel-formily: .agents/skills/keel-formily/SKILL.md
-- formily-foundation: .agents/skills/formily-foundation/SKILL.md
-- formily-linkage-effects: .agents/skills/formily-linkage-effects/SKILL.md
-- formily-mode-slot-detail: .agents/skills/formily-mode-slot-detail/SKILL.md
-- formily-step-flow: .agents/skills/formily-step-flow/SKILL.md
+- theme-token-usage: .agents/skills/theme-token-usage/SKILL.md
 - i18n-locale-management: .agents/skills/i18n-locale-management/SKILL.md
+- vue3-best-practices: .agents/skills/vue3-best-practices/SKILL.md
+- prototype-page-acceptance: .agents/skills/prototype-page-acceptance/SKILL.md
 - keel-create-microapp: .agents/skills/keel-create-microapp/SKILL.md
-- create-keel-app: .agents/skills/create-keel-app/SKILL.md
-- keel-frontend-dev: .agents/skills/keel-frontend-dev/SKILL.md
-- keel-scope-creep-detector: .agents/skills/keel-scope-creep-detector/SKILL.md
-- keel-ripple-checker: .agents/skills/keel-ripple-checker/SKILL.md
+- frontend-commit: .agents/skills/frontend-commit/SKILL.md
 - keel-dependency-doctor: .agents/skills/keel-dependency-doctor/SKILL.md
+- keel-ripple-checker: .agents/skills/keel-ripple-checker/SKILL.md
+- keel-scope-creep-detector: .agents/skills/keel-scope-creep-detector/SKILL.md
 
 # General Instruction:
 # Before starting any complex task, check if it falls under one of the skills above.

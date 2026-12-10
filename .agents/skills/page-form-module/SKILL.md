@@ -1,6 +1,6 @@
 ---
 name: page-form-module
-description: 指导实现 Keel UI 新增、编辑和查看表单模块，覆盖 KFormily Schema、mode 0/1/2、详情渲染、数据回显与回填、表单值被意外清空排查、校验、提交 loading、弹窗销毁和列表刷新；当页面包含表单页、Modal 或 Drawer 表单，或编辑时回显丢失、提交后表单未重置时使用。
+description: 指导实现 Keel UI 新增、编辑、查看与分步向导表单模块，覆盖 KFormily Schema、字段联动 x-reactions/effects、mode 0/1/2、详情渲染与插槽、数据回显与回填、表单值被意外清空排查、校验、提交 loading、弹窗销毁和列表刷新；当页面包含表单页、Modal/Drawer 表单或编辑回显异常时使用。
 ---
 
 # Page Form Module Skill
@@ -12,16 +12,12 @@ description: 指导实现 Keel UI 新增、编辑和查看表单模块，覆盖 
 
 ## 不适用场景
 
-- 页面只包含列表查询，不包含任何表单编辑。
-- 表单为分步流程：使用 `formily-step-flow`。
-- 仅修复单个联动表达式：使用 `formily-linkage-effects`。
+- 页面只包含列表查询，不包含任何表单编辑（使用 `../page-list-module/SKILL.md`）。
+- 仅查询单个 KFormily 属性签名或控件映射：直接通过 MCP `get_component_docs({ name: 'KFormily' })` / `get_component_schema` 查询。
 
 ## 必读依赖
 
-- 表单基础：`../formily-foundation/SKILL.md`
-- 联动副作用：`../formily-linkage-effects/SKILL.md`
-- 模式与详情：`../formily-mode-slot-detail/SKILL.md`
-- 分步表单：`../formily-step-flow/SKILL.md`
+- 页面总控与组件选型：`../keel-ui-business-page-generation/SKILL.md`
 - 接口与错误处理：`../api-integration/SKILL.md`
 
 ## 文档检索
@@ -49,6 +45,9 @@ description: 指导实现 Keel UI 新增、编辑和查看表单模块，覆盖 
   - 容器底部操作按钮文案（确认/取消/关闭）必须使用 `t('common.confirm')`、`t('common.cancel')`、`t('common.close')`；
   - 表单 Schema 采用 `createFormSchema(t)` 工厂函数结合 `computed` 驱动，字段标题、占位符、枚举选项及校验文案无硬编码中文。
 - 长整型 ID 按字符串原样回填和提交，禁止 `Number()`/`parseInt()`；表单中的普通数值按生成 DTO 真实类型处理。
+- **分步表单默认策略**：涉及多步骤向导录入时，统一采用 Ant Design Vue `Steps` + 多个独立 `KFormily` 实例分步渲染与独立校验，跨步数据保存在同一 Hook 响应式模型中，最后一步聚合提交（禁止用单个巨型表单硬藏字段模拟向导）。
+- **联动与副作用**：字段显隐、禁用、异步级联下拉统一优先用 Schema `x-reactions` 或 `effects` + `field.dataSource` 实现；业务侧严禁导入 `@formily/antdv` / `@formily/antd*` UI 包。
+- **消费契约核对**：优先从 `@keel-ui/components` 根入口具名导入 `KFormily`；使用子路径或插件前先通过 MCP `get_consumption_contract` 核对当前安装版本，未知版本不得猜测新能力。
 - 禁止使用 `if (res?.success)` 包裹保存成功逻辑，也禁止在 `catch` 重复 `message.error`。
 
 ## 标准代码骨架

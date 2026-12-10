@@ -14,7 +14,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ## 不适用场景
 
-- 只修改组件库内部组件实现：使用 `../component-development/SKILL.md`。
+- 只修改组件库内部组件实现（请遵循组件库仓库根目录 `AGENTS.md` 与 `.agents/skills/lib-component-add`）。
 - 只写文档、提交信息或发版流程，不生成业务页面代码。
 - 用户明确要求不用 Keel UI 组件库。
 
@@ -23,10 +23,9 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 组件来源速查：`./references/component-map.md`
 - Hooks 速查：`./references/hooks-map.md`
 - Utils 速查：`./references/utils-map.md`
-- 表格细节：`../ktable-usage/SKILL.md`
-- 编辑表格细节：`../kedit-table-usage/SKILL.md`
+- 列表与表格细节：`../page-list-module/SKILL.md`
+- 表单与 Formily 细节：`../page-form-module/SKILL.md`
 - 树形细节：`../ktree-usage/SKILL.md`
-- 表单细节：`../keel-formily/SKILL.md`
 - 原型还原验收：`../prototype-page-acceptance/SKILL.md`
 - 主题 Token 与换肤：`../theme-token-usage/SKILL.md`
 - 文件导出下载：`../file-export-download/SKILL.md`
@@ -77,6 +76,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 子路径与插件改善加载边界，不减少默认安装依赖；VXE/Formily 仍由组件库配套安装。
 - 官方 `@keel-ui/components/vite` 插件自 1.7.0 起已发布，完整验收范围为 Vite 6。旧项目先读取实际安装版本、exports 和现有插件，禁止与旧隔离插件同时运行。
 - 生成代码前用 MCP `get_consumption_contract` 核对版本；未知版本不得假设新插件可用。文档站 Demo 的样式导入不能直接复制为业务全局样式策略。
+- **文件预览 PPTX（实验性 opt-in）**：`KFilePreview` 默认支持 docx/xlsx/pdf/图片等主流格式；仅当业务明确需要 `.pptx` 预览时，按需安装 `@aiden0z/pptx-renderer@1.4.0` 并在应用入口调用 `@keel-ui/components/file-preview/pptx` 的 `registerPptxRenderer()`，禁止业务代码直接导入 `@aiden0z/pptx-renderer`。
 
 ## 标准代码骨架
 
@@ -88,7 +88,7 @@ src/views/{module-name}/
 ├── hooks/
 │   ├── use{Module}List.ts
 │   └── use{Module}Form.ts
-├── type.ts              # 独立类型较多时增加
+├── types.ts             # 独立类型较多时增加
 └── components/          # 多个私有视图时增加
     ├── {Module}Table.vue
     └── {Module}Modal.vue
@@ -99,8 +99,8 @@ src/views/{module-name}/
 1. 读取本 skill 的三个 reference，并按上述文档检索顺序核对真实 API 与导出，禁止根据旧示例猜测。
 2. 读取 `theme-token-usage`，检查项目真实主题变量与运行时同步链路。
 3. 若有截图或旧项目路径，先按 `prototype-page-acceptance` 提取布局、按钮位置、表格高度、抽屉宽度、字段控件类型等验收项。
-4. 按需求类型加载细分 skill：列表读 `page-list-module` 和 `ktable-usage`；表单读 `keel-formily`；编辑表格读 `kedit-table-usage`；树读 `ktree-usage`；导出下载读 `file-export-download`。
-5. 先设计 `constant.ts`、`style.less` 和 hooks；独立类型或私有视图确有需要时再增加 `type.ts`/`components/`，最后写 `index.vue` 组合视图。
+4. 按需求类型加载细分 skill：列表与可编辑表格读 `page-list-module`；表单读 `page-form-module`；树读 `ktree-usage`；导出下载读 `file-export-download`；具体组件 Props/Events 通过 MCP `get_component_docs`/`get_demo` 核对。
+5. 先设计 `constant.ts`、`style.less` 和 hooks；独立类型或私有视图确有需要时再增加 `types.ts`/`components/`，最后写 `index.vue` 组合视图。
 6. 对 API 请求使用 Orval 真实生成类型和导出，在 hooks 内封装 loading、分页映射和失败后状态；错误 Toast 由 mutator 统一处理。
 7. 交付前检查导入来源、真实组件 API、分页字段、Formily schema 层级、主题 Token、查询按钮右下角布局、表格工具栏、样式作用域、删除确认和原型对照清单。
 

@@ -13,12 +13,12 @@ trigger: always_on
 
 ## 任务 → 必读 Skill
 
-1. 页面/CRUD/列表/表单任务：先读 `.agents/skills/keel-ui-business-page-generation/SKILL.md`。
+1. 页面/CRUD/骨架拆分/组件选型任务：先读 `.agents/skills/keel-ui-business-page-generation/SKILL.md`。
 2. 新增或修改页面、组件、Less、内联样式、TS 渲染配置、SVG 色值：必须读 `.agents/skills/theme-token-usage/SKILL.md`。
 3. 导出、报表、模板、附件、Excel、CSV、PDF、ZIP、Blob 下载任务：必须读 `.agents/skills/file-export-download/SKILL.md`。
-4. 列表或表格任务：同时读 `.agents/skills/page-list-module/SKILL.md`、`.agents/skills/ktable-usage/SKILL.md`、`.agents/skills/use-table-height/SKILL.md`。
-5. 新增/编辑/查看/抽屉表单：同时读 `.agents/skills/keel-formily/SKILL.md`、`.agents/skills/page-form-module/SKILL.md`。
-6. 可编辑表格、扩展属性、添加行/删除行：必须读 `.agents/skills/kedit-table-usage/SKILL.md`。
+4. 列表、KTable、KEditTable 可编辑表格、远程分页与表格自适应高度：必须读 `.agents/skills/page-list-module/SKILL.md`。
+5. 新增/编辑/查看/抽屉表单、KFormily 联动与分步表单：必须读 `.agents/skills/page-form-module/SKILL.md`。
+6. 左树右表、KTree 组织树与树高度自适应：必须读 `.agents/skills/ktree-usage/SKILL.md`。
 7. 用户给原型截图或旧项目路径：必须读 `.agents/skills/prototype-page-acceptance/SKILL.md`，先生成验收清单，再实现。
 
 ## Hard Stops 摘要

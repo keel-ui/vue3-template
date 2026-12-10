@@ -14,7 +14,7 @@ description: 分析并提交 Vue、React、TypeScript、JavaScript、Vite、微�
 
 ## 不适用场景
 
-- keel-ui 组件库仓库自身的提交与发版：使用 `../commit-linting/SKILL.md`。
+- keel-ui 组件库仓库自身的提交与发版：请遵循组件库仓库根目录 `AGENTS.md` 与 `.agents/skills/lib-release-check`。
 - Java、Spring Boot、Maven、Gradle 等纯后端仓库：不适用本技能。
 - 仅请求代码实现，不涉及提交信息或 `git commit` 操作。
 - 无代码改动，或改动内容与提交请求不匹配。

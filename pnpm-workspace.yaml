@@ -10,11 +10,8 @@ overrides:
   esbuild: "0.24.2"
 
 allowBuilds:
-  "@formily/vue": true
   "@parcel/watcher": false
   "@scarf/scarf": false
-  "@vue-office/excel": true
   core-js: false
   esbuild: true
-  protobufjs: false
   vue-demi: true

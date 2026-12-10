@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { theme as antdTheme } from 'ant-design-vue';
-import { applyKeelTheme } from '@keel-ui/utils';
+import { applyKeelTheme } from '@keel-ui/tokens';
 import type { MicroAppThemeConfigDto } from '@/types/microAppBridge';
 
 type ThemeConfig = {

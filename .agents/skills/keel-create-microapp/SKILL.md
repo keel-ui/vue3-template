@@ -1,18 +1,19 @@
 ---
 name: keel-create-microapp
-description: 离线脱机环境或网络受限时创建微应用的内置脚本后备，使用本地模板与离线脚本初始化微前端子应用工程；当无法访问外网、无 npm 连通性、网络受限或需直接执行本地脚本搭建子工程时使用。在线正常网络环境首选 create-keel-app，已有工程开发业务页面请使用 keel-frontend-dev。
+description: 初始化或新建 Keel 微应用子工程的官方脚手架统一入口，在线环境优先通过 CLI（npx @keel-ui/create）快速生成微应用骨架，脱机离线、网络受限、无外网访问或无 npm 连通性时直接执行本地内置脚本 scripts/create.mjs 搭建 qiankun 子应用；已有工程开发业务页面请用 keel-ui-business-page-generation。
 ---
 
-# 创建本地微应用（离线后备）
+# 创建 Keel 微应用工程
 
 > [!NOTE]
-> 本 Skill 是微应用工程搭建的**离线底层后备**（内置脚本、离线可用）。
-> 在线网络环境下，请**优先使用 `../create-keel-app/SKILL.md`**（基于官方 CLI 交互与预检生成）。仅在网络受限、无 npm 访问权限或离线调用时使用本工具。
+> 本 Skill 统一覆盖在线与离线两种微应用创建方式：
+> - **在线环境（推荐）**：直接调用官方 CLI `npx @keel-ui/create` 交互/参数化生成；
+> - **离线或受限网络**：回退使用内置单文件打包脚本 `scripts/create.mjs`（依赖内联 `scripts/core.bundle.mjs`，离线可用）。
 
 ## 触发条件
 
-- 处于离线网络、局域网或无法直接访问 npm 仓库的环境。
-- 用户明确要求使用内置脚本 `scripts/create.mjs` 初始化本地项目。
+- 从零初始化全新 Keel 微前端子应用工程（qiankun 子应用骨架）。
+- 处于离线网络、局域网或无法直接访问 npm 仓库，需要使用内置脚本 `scripts/create.mjs` 初始化本地项目。
 - 需要配置 qiankun 激活路由、Vite 端口、API Base 和本地代理。
 
 ## 不适用场景

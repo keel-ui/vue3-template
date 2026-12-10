@@ -1,6 +1,6 @@
 ---
 name: keel-dependency-doctor
-description: 对前端或移动端微应用的 package.json 执行静态依赖体检与升级风险预演，通过内置确定性脚本排查跨端误引 PC 依赖、直引 Formily UI 包、未锁版本通配符、重复依赖声明与旧插件冲突，并结合 MCP 消费契约给出升级清单；初始化新工程请用 create-keel-app。
+description: 对前端或移动端微应用的 package.json 执行静态依赖体检与升级风险预演，通过内置确定性脚本排查跨端误引 PC 依赖、直引 Formily UI 包、未锁版本通配符、重复依赖声明与旧插件冲突，并结合 MCP 消费契约给出升级清单；初始化新工程请用 keel-create-microapp。
 ---
 
 # Keel 微应用依赖体检与升级预演医生
@@ -13,8 +13,8 @@ description: 对前端或移动端微应用的 package.json 执行静态依赖�
 
 ## 不适用场景
 
-- 从零初始化全新 Keel 微前端工程骨架：使用 `create-keel-app`（离线用 `keel-create-microapp`）。
-- 查询单个组件 Props、Events 或官方文档示例：使用 `component-selection-imports` 或 `@keel-ui/mcp`。
+- 从零初始化全新 Keel 微前端工程骨架：使用 `keel-create-microapp`。
+- 查询单个组件 Props、Events 或官方文档示例：使用 `@keel-ui/mcp` 的 `get_component_docs` / `get_component_schema`。
 - 检查单次 Git diff 的代码范围蔓延与组件行数超标：使用 `keel-scope-creep-detector`。
 
 ## 硬约束（禁止/必须）

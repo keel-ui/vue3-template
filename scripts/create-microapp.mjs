@@ -270,7 +270,7 @@ async function getLatestPublishedVersion(packageName) {
 }
 
 async function getLatestKeelVersions() {
-  const packages = ['@keel-ui/components', '@keel-ui/hooks', '@keel-ui/utils']
+  const packages = ['@keel-ui/components', '@keel-ui/hooks', '@keel-ui/utils', '@keel-ui/tokens']
 
   console.log('正在获取 @keel-ui 系列包的最新版本...')
 

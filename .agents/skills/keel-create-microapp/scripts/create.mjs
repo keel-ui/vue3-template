@@ -5,7 +5,7 @@
  * 基于共享核心 core 的薄包装，零第三方外部依赖。
  */
 
-import { generate, pathExists, redactUrl, redactUrlsInText, resolveOptions, KeelCreateError } from './core/index.mjs';
+import { generate, pathExists, redactUrl, redactUrlsInText, resolveOptions, KeelCreateError } from './core.bundle.mjs';
 
 /**
  * 解析命令行参数。

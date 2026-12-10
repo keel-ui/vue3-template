@@ -89,7 +89,7 @@ const menuItems = computed(() => transformRoutesToItems(props.routes));
     padding: 0 16px;
 
     &:hover {
-      color: v-bind('theme === "dark" ? "#fff" : "var(--ant-primary-color)"');
+      color: v-bind('theme === "dark" ? "var(--keel-text-inverse, #fff)" : "var(--keel-color-primary)"');
     }
   }
 

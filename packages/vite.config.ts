@@ -3,7 +3,6 @@ import vue from '@vitejs/plugin-vue';
 import qiankun from 'vite-plugin-qiankun';
 import { viteMockServe } from 'vite-plugin-mock';
 import { resolve } from 'path';
-import { createKeelUiPlugin } from './vite-plugins/keelUi';
 import { createQiankunCssReusePlugin } from './vite-plugins/qiankunCssReuse';
 
 const useDevMode = true; // 如果是在主应用中加载子应用vite,必须打开这个,否则vite加载不成功, 单独运行没影响
@@ -34,7 +33,6 @@ export default defineConfig(({ mode, command }) => {
   return {
     base: base,
     plugins: [
-      createKeelUiPlugin(),
       createQiankunCssReusePlugin(),
       vue(),
       qiankun(subAppName, {
@@ -138,8 +136,6 @@ export default defineConfig(({ mode, command }) => {
         'dayjs',
         'ant-design-vue',
         '@ant-design/icons-vue',
-        '@formily/core',
-        '@formily/vue',
       ],
     },
     css: {
@@ -218,7 +214,7 @@ export default defineConfig(({ mode, command }) => {
       force: false,
       // 限制扫描范围为 src/，避免 Vite 扫描 dist 等构建产物
       entries: ['src/**/*.{vue,ts,tsx,js,jsx}'],
-      // 根入口由隔离插件映射为轻量虚拟入口，保留 CJS -> ESM 预构建兼容。
+      // v3 组件库采用原生 ESM + 领域分包，无需额外隔离插件，保留基础 CJS -> ESM 预构建兼容。
       include: ['axios', 'ant-design-vue'],
       needsInterop: ['xe-utils'],
       // 其他包仍可排除；组件库不排除
@@ -235,7 +231,7 @@ export default defineConfig(({ mode, command }) => {
         output: {
           /**
            * 手动分包策略：只对"启动必然加载"的库做稳定分组（利于 HTTP 长缓存）。
-           * 注意：不要把 @keel-ui / @formily / vxe 等按需库强行合并成单 chunk——
+           * 注意：不要把 @keel-ui / vxe 等按需库强行合并成单 chunk——
            * 那会把懒路由才用到的模块提前合并进首屏 chunk，导致 Chrome 90 首屏解析量暴涨。
            * 这些库交给 Rollup 按路由自动拆分到懒 chunk。
            * @param id 模块路径

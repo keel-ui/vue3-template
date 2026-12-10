@@ -13,8 +13,8 @@ description: 检查前端业务仓库在提交前或 PR 审查中是否存在范
 
 ## 不适用场景
 
-- 仅需生成 Conventional Commits 提交信息或修复 commitlint 拦截：使用 `frontend-commit`（组件库自身用 `commit-linting`）。
-- 需要新建页面、拆分组件或编写业务逻辑：使用 `keel-ui-business-page-generation` 或 `page-skeleton`。
+- 仅需生成 Conventional Commits 提交信息或修复 commitlint 拦截：使用 `frontend-commit`。
+- 需要新建页面、拆分组件或编写业务逻辑：使用 `keel-ui-business-page-generation`。
 - 需要核查 OpenAPI 字段改名或三语词条联动影响：使用 `keel-ripple-checker`。
 
 ## 硬约束（禁止/必须）

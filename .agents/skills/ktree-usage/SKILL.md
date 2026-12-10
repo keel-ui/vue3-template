@@ -13,7 +13,7 @@ description: 指导 Keel UI 左树右表、组织树、分类树、目录树和�
 ## 不适用场景
 
 - 树数据只用于表单 TreeSelect 字段：使用 `KFormily` 或对应表单规范。
-- 页面只有普通列表而没有层级筛选：使用 `../ktable-usage/SKILL.md`。
+- 页面只有普通列表而没有层级筛选：使用 `../page-list-module/SKILL.md`。
 
 ## 实施流程
 

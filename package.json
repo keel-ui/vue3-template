@@ -1,6 +1,6 @@
 {
   "name": "vue3-template",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Vue3 + TypeScript + Vite + Qiankun + Keel UI 前端微应用脚手架模版",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
     "prepare": "husky",
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:router": "node --experimental-strip-types --test packages/src/utils/__tests__/microAppRouterBridge.test.mjs",
-    "test:performance": "node --test scripts/keel-ui-plugin.test.mjs scripts/keel-root-entry.test.mjs scripts/page-budget.test.mjs scripts/qiankun-css-reuse.test.mjs",
+    "test:performance": "node --test scripts/keel-v3-architecture.test.mjs scripts/page-budget.test.mjs scripts/qiankun-css-reuse.test.mjs",
     "test": "pnpm test:router && pnpm test:performance"
   },
   "keywords": [

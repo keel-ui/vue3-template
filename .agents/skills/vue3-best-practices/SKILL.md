@@ -1,6 +1,6 @@
 ---
 name: vue3-best-practices
-description: 在 Vue3 + TypeScript 业务页面、公共组件和 Composables 中规范响应式状态解构、组件跨级通信、异步竞态取消机制与长整型大数精度处理；当实现或重构复杂的 Vue3 业务逻辑与 Hooks 时使用。表单特定规范请结合 keel-formily，组件库维护请参考内部维护类规范。
+description: 在 Vue3 + TypeScript 业务页面、公共组件和 Composables 中规范响应式状态解构、组件跨级通信、异步竞态取消机制与长整型大数精度处理；当实现或重构复杂的 Vue3 业务逻辑与 Hooks 时使用。表单特定规范请结合 page-form-module，组件库维护请参考仓库内部维护规范。
 ---
 
 # Vue3 Best Practices Skill

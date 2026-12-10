@@ -4,7 +4,8 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { createPinia } from 'pinia';
 import 'ant-design-vue/dist/reset.css';
 import '@/styles/index.less';
-import '@keel-ui/components/dist/style.css';
+import '@keel-ui/tokens/tokens.css';
+import '@keel-ui/components/style.css';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import { useThemeStore } from './store/theme';
@@ -118,9 +119,8 @@ async function render(props: MicroAppLifecycleProps = {}) {
   app.use(router);
   app.use(i18n);
   installLocale(app);
-  // 禁止全量 app.use(KeelUI)：全量安装的 install 会引用组件库全部组件，
-  // 把 KSheet(Univer)、KMonaco(Monaco) 等重组件拖进首屏 bundle（实测 +8MB），
-  // 且 Chrome 90 等低版本浏览器解析超大 JS 会直接卡顿白屏。
+  // 禁止全量 app.use(KeelUI)：仍建议按需具名导入，或按需直连领域包（@keel-ui/core / @keel-ui/table / @keel-ui/formily），
+  // 让 Rollup 随路由边界自动切分 chunk，保障 Chrome 90 低配终端首屏解析性能。
   // 业务页面一律显式按需导入：import { KTable } from '@keel-ui/components'。
 
   // 初始化主题（来自主应用的 props.themeConfig）
