@@ -9,7 +9,6 @@ pnpm-debug.log*
 # 构建相关
 .git/
 .gitignore
-.gitlab-ci.yml
 Dockerfile
 .dockerignore
 

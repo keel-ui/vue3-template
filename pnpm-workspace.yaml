@@ -1,2 +1,20 @@
 packages:
   - "packages"
+
+# pnpm 12 供应链策略：信任已提交的锁文件以加速 CI，并豁免私有 @keel-ui/* 作用域的 24h 发布冷静期
+trustLockfile: true
+minimumReleaseAgeExclude:
+  - "@keel-ui/*"
+
+overrides:
+  esbuild: "0.24.2"
+
+allowBuilds:
+  "@formily/vue": true
+  "@parcel/watcher": false
+  "@scarf/scarf": false
+  "@vue-office/excel": true
+  core-js: false
+  esbuild: true
+  protobufjs: false
+  vue-demi: true

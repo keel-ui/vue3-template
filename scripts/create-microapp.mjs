@@ -373,54 +373,15 @@ async function askQuestions(defaults) {
       defaults.proxyTarget
     answers.openapiUrl = (await rl.question(`OpenAPI 地址(可留空): `)) || ''
 
-    const gitInit = (await rl.question(`是否初始化 Git 并创建/关联远程仓库? (y/N): `)).trim().toLowerCase() === 'y'
+    const gitInit = (await rl.question(`是否初始化 Git 仓库? (y/N): `)).trim().toLowerCase() === 'y'
     answers.git = { enable: gitInit }
     if (gitInit) {
-      const createRemote = (await rl.question(`需要自动在 GitLab 创建远程仓库吗? (Y/n): `)).trim().toLowerCase()
-      answers.git.createRemote = createRemote !== 'n'
-      if (answers.git.createRemote) {
-        answers.git.host = (await rl.question(`GitLab 地址(如 http://gitlab.company.com): `)).trim()
-        answers.git.token = (await rl.question(`GitLab Token(仅用于本次创建，不会写入仓库): `)).trim()
-        answers.git.namespaceId = (await rl.question(`GitLab 组ID(namespace_id，可留空): `)).trim()
-        answers.git.visibility =
-          (await rl.question(`仓库可见性(private/internal/public) [private]: `)).trim() || 'private'
-      } else {
-        answers.git.remoteUrl = (await rl.question(`请输入已有远程仓库 URL: `)).trim()
-      }
+      answers.git.remoteUrl = (await rl.question(`远程仓库 URL(如 git@github.com:org/repo.git，可留空): `)).trim()
     }
     console.log('')
     return answers
   } finally {
     await rl.close()
-  }
-}
-
-async function createGitlabProject({ host, token, name, pathName, namespaceId, visibility = 'private' }) {
-  const base = host.replace(/\/$/, '')
-  const url = `${base}/api/v4/projects`
-  const payload = {
-    name,
-    path: pathName || name,
-    visibility
-  }
-  if (namespaceId) {
-    payload.namespace_id = Number(namespaceId)
-  }
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'PRIVATE-TOKEN': token },
-    body: JSON.stringify(payload)
-  })
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`GitLab 创建项目失败: ${res.status} ${res.statusText} ${text}`)
-  }
-  const data = await res.json()
-  return {
-    httpUrl: data.http_url_to_repo,
-    sshUrl: data.ssh_url_to_repo,
-    webUrl: data.web_url,
-    id: data.id
   }
 }
 
@@ -529,13 +490,6 @@ async function main() {
   await deletePath(path.join(targetRoot, 'scripts/create-microapp.mjs'))
   await deletePath(path.join(targetRoot, 'scripts/update-keel-versions.mjs'))
 
-  // Ensure .gitlab-ci.yml exists in target (some environments may skip hidden files)
-  const srcCi = path.join(repoRoot, '.gitlab-ci.yml')
-  const dstCi = path.join(targetRoot, '.gitlab-ci.yml')
-  if (!(await pathExists(dstCi)) && (await pathExists(srcCi))) {
-    await fs.copyFile(srcCi, dstCi)
-  }
-
   // Ensure pnpm workspace and lockfile exist
   const srcWorkspace = path.join(repoRoot, 'pnpm-workspace.yaml')
   const dstWorkspace = path.join(targetRoot, 'pnpm-workspace.yaml')
@@ -631,16 +585,6 @@ async function main() {
     [/,\s*['"]\/scaffold-api['"]:\s*\{[\s\S]*?\}\s*/m, '']
   ])
 
-  // Update .gitlab-ci.yml image name and local deploy dir if present
-  const ciFile = path.join(targetRoot, '.gitlab-ci.yml')
-  const kebabApp = String(appName)
-  const camelFromActive =
-    String(activeRule || '').replace(/^\//, '') || kebabApp.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase())
-  const imageName = `keel-frontend-${kebabApp}`
-  const deployDir = `/opt/html/vue3/${camelFromActive}`
-  await replaceInFile(ciFile, [[/IMAGE_NAME:\s*"[^"]+"/g, `IMAGE_NAME: "${imageName}"`]])
-  await replaceInFile(ciFile, [[/LOCAL_DEPLOY_DIR:\s*"[^"]+"/g, `LOCAL_DEPLOY_DIR: "${deployDir}"`]])
-
   // Update package.json names and @keel-ui dependencies
   const latestSkillsCliVersion = args['latest-deps'] ? await getLatestPublishedVersion('@keel-ui/skills-cli') : null
   await updateJson(path.join(targetRoot, 'package.json'), json => {
@@ -679,35 +623,9 @@ async function main() {
     await runCommand('pnpm', ['install', '--lockfile-only', '--ignore-scripts'], targetRoot)
   }
 
-  // 如果后续会走 Git 流程，先初始化本地仓库，避免后续 git 操作缺少 .git
+  // Git init & optional remote push
   if (gitAnswers && gitAnswers.enable) {
-    try {
-      await exec('git init', { cwd: targetRoot })
-    } catch (e) {
-      console.warn(`[WARN] 提前初始化 Git 失败：${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-
-  // Git init & remote
-  if (gitAnswers && gitAnswers.enable) {
-    let remoteUrl = gitAnswers.remoteUrl || ''
-    if (gitAnswers.createRemote) {
-      try {
-        const created = await createGitlabProject({
-          host: gitAnswers.host,
-          token: gitAnswers.token,
-          name: appName,
-          pathName: appName,
-          namespaceId: gitAnswers.namespaceId,
-          visibility: gitAnswers.visibility || 'private'
-        })
-        remoteUrl = created.httpUrl
-        console.log(`GitLab 项目已创建: ${created.webUrl}`)
-      } catch (e) {
-        console.warn(`[WARN] 远程创建失败，继续进行本地初始化。原因: ${e instanceof Error ? e.message : String(e)}`)
-      }
-    }
-    await gitInitAndPush(targetRoot, remoteUrl)
+    await gitInitAndPush(targetRoot, gitAnswers.remoteUrl || '')
   }
 
   // 调用方传 --no-summary 时由其输出后续步骤，避免出现两份不一致的提示
