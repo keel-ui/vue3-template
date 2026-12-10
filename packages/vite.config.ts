@@ -216,7 +216,7 @@ export default defineConfig(({ mode, command }) => {
     // 依赖预构建优化（仅影响开发启动速度）
     optimizeDeps: {
       force: false,
-      // 限制扫描范围为 src/，避免 Vite 扫描 dist-jsp-* 等构建产物
+      // 限制扫描范围为 src/，避免 Vite 扫描 dist 等构建产物
       entries: ['src/**/*.{vue,ts,tsx,js,jsx}'],
       // 根入口由隔离插件映射为轻量虚拟入口，保留 CJS -> ESM 预构建兼容。
       include: ['axios', 'ant-design-vue'],

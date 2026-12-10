@@ -1,20 +1,9 @@
 import '@/polyfills/chrome90';
 import { createApp } from 'vue';
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'; // Hash 模式用于 JSP,History 模式用于 qiankun
+import { createRouter, createWebHistory } from 'vue-router';
 import { createPinia } from 'pinia';
 import 'ant-design-vue/dist/reset.css';
 import '@/styles/index.less';
-
-// 同步加载 JSP 主题样式（确保在 ConfigProvider 初始化前加载）
-// 使用 Vite 的条件编译，由 Vite 在构建时确定导入
-const jspTheme = import.meta.env.VITE_JSP_THEME;
-if (jspTheme === 'classic-blue' || jspTheme === 'guangda') {
-  import('./styles/themes/classic-blue.less');
-  console.log('[主题系统] 加载经典蓝主题样式');
-} else if (jspTheme === 'crimson-red' || jspTheme === 'renbao') {
-  import('./styles/themes/crimson-red.less');
-  console.log('[主题系统] 加载活力红主题样式');
-}
 import '@keel-ui/components/dist/style.css';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
@@ -71,10 +60,8 @@ async function render(props: MicroAppLifecycleProps = {}) {
 
   // 判断运行环境：
   // 1. qiankun环境（被主应用加载）
-  // 2. JSP环境（打包后嵌入JSP页面）
-  // 3. 独立部署生产环境（单体独立部署）
-  // 4. 本地开发环境（独立运行，统一使用 activeRule 完整前缀）
-  const isJSP = import.meta.env.VITE_IS_JSP === 'true';
+  // 2. 独立部署生产环境（单体独立部署）
+  // 3. 本地开发环境（独立运行，统一使用 activeRule 完整前缀）
   const isInQiankun = qiankunWindow.__POWERED_BY_QIANKUN__;
   const isStandaloneDeploy = import.meta.env.VITE_STANDALONE_DEPLOY === 'true';
 
@@ -84,9 +71,6 @@ async function render(props: MicroAppLifecycleProps = {}) {
     // qiankun 环境（优先级最高，即使是 standalone 产物嵌入也以主应用路由为准）：使用 History 模式，带子应用路径前缀
     const base = normalizeBase(activeRule);
     history = createWebHistory(base);
-  } else if (isJSP) {
-    // JSP 打包环境：使用 Hash 模式
-    history = createWebHashHistory();
   } else if (isStandaloneDeploy) {
     // 独立部署生产环境（非 qiankun 嵌入）：使用 History 模式，根路径
     history = createWebHistory('/');
@@ -113,7 +97,7 @@ async function render(props: MicroAppLifecycleProps = {}) {
    * 守卫从中提取子应用子路径，与 Vue Router 解析的目标路径对比，
    * 若不一致则覆盖为正确路径。
    */
-  if (isInQiankun || (!isJSP && !isStandaloneDeploy)) {
+  if (isInQiankun || !isStandaloneDeploy) {
     let isFirstNavigation = true;
     router.beforeEach((to: any) => {
       if (!isFirstNavigation) return true;

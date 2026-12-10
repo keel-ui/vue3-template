@@ -33,26 +33,6 @@ const collectFiles = async directory => {
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * 获取最近生成的 JSP 主题构建目录。
- * @returns 最近更新的主题构建目录
- */
-const resolveLatestJspThemeDirectory = async () => {
-  const entries = await readdir(process.cwd(), { withFileTypes: true });
-  const candidates = await Promise.all(
-    entries
-      .filter(entry => entry.isDirectory() && entry.name.startsWith('dist-jsp-'))
-      .map(async entry => {
-        const directory = join(process.cwd(), entry.name);
-        const metadata = await stat(directory);
-        return { directory, mtimeMs: metadata.mtimeMs };
-      })
-  );
-  const latest = candidates.sort((left, right) => right.mtimeMs - left.mtimeMs)[0];
-  if (!latest) throw new Error('未找到 dist-jsp-* 主题构建目录');
-  return latest.directory;
-};
-
-/**
  * 读取构建目录并建立相对路径索引。
  * @param buildDirectory 构建目录
  * @returns 构建产物索引
@@ -301,10 +281,7 @@ const formatBytes = bytes => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
  * 执行构建产物账单检查。
  */
 const main = async () => {
-  const buildArgument = process.argv[2] || 'dist';
-  const buildDirectory = buildArgument === '--latest-jsp-theme'
-    ? await resolveLatestJspThemeDirectory()
-    : buildArgument;
+  const buildDirectory = process.argv[2] || 'dist';
   const assets = await readBuildAssets(buildDirectory);
   const routePath = process.argv[3] || process.env.DEFAULT_ROUTE_PATH || resolveDefaultRoutePath(assets);
   const htmlAsset = assets.files.get('index.html');

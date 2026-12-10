@@ -6,11 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "cd packages && pnpm dev",
-    "dev:jsp-theme": "cd packages && pnpm dev:jsp-theme",
     "build": "cd packages && pnpm build",
     "build:ci": "pnpm verify && pnpm build",
-    "build:jsp": "cd packages && pnpm build:jsp",
-    "build:jsp-theme": "cd packages && pnpm build:jsp-theme",
     "sync:skills": "keel-skills sync && pnpm check:skills",
     "check:skills": "node scripts/check-skills.mjs",
     "check:agents": "node scripts/check-agent-rules.mjs",

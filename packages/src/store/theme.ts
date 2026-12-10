@@ -2,7 +2,6 @@ import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { theme as antdTheme } from 'ant-design-vue';
 import { applyKeelTheme } from '@keel-ui/utils';
-import { getCurrentTheme } from '@/config/themes';
 import type { MicroAppThemeConfigDto } from '@/types/microAppBridge';
 
 type ThemeConfig = {
@@ -20,21 +19,9 @@ type ThemePersist = {
 const STORAGE_KEY = 'micro_theme_v1';
 
 /**
- * 获取基础主题配置
- * 优先使用 JSP 主题配置（如果设置了 VITE_JSP_THEME 环境变量）
- * 否则使用默认的 Ant Design 主题配置
+ * 获取基础 Ant Design 主题配置
  */
 const getBaseThemeConfig = () => {
-  const jspTheme = getCurrentTheme();
-
-  if (jspTheme) {
-    // 使用 JSP 主题配置
-    return {
-      token: jspTheme.token,
-      components: jspTheme.components || {},
-    };
-  }
-
   // 默认的 Ant Design 主题配置
   return {
     token: {
@@ -127,11 +114,7 @@ const syncVxeThemeVariables = (
 };
 
 export const useThemeStore = defineStore('theme', () => {
-  // 初始化主色：优先使用 JSP 主题的主色
-  const jspTheme = getCurrentTheme();
-  const initialPrimaryColor = jspTheme?.token?.colorPrimary || '#3371ff';
-
-  const primaryColor = ref<string>(initialPrimaryColor);
+  const primaryColor = ref<string>('#3371ff');
   const isDarkMode = ref<boolean>(false);
   const isCompactMode = ref<boolean>(false);
 
@@ -177,35 +160,26 @@ export const useThemeStore = defineStore('theme', () => {
   };
 
   const init = (incoming?: MicroAppThemeConfigDto) => {
-    // 检查是否有 JSP 主题配置
-    const jspTheme = getCurrentTheme();
+    // 尝试从 localStorage 恢复主题配置
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as ThemePersist;
+        if (saved.primaryColor) primaryColor.value = saved.primaryColor;
+        if (typeof saved.isDarkMode === 'boolean') isDarkMode.value = saved.isDarkMode;
+        if (typeof saved.isCompactMode === 'boolean') isCompactMode.value = saved.isCompactMode;
+      }
+    } catch {
+      // ignore
+    }
 
-    if (jspTheme) {
-      // 如果设置了 JSP 主题，强制使用 JSP 主题配置
-      primaryColor.value = jspTheme.token.colorPrimary;
-      console.log(`[主题系统] 应用 JSP 主题: ${jspTheme.name}`);
-    } else {
-      // 否则尝试从 localStorage 恢复或使用传入的配置
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw) as ThemePersist;
-          if (saved.primaryColor) primaryColor.value = saved.primaryColor;
-          if (typeof saved.isDarkMode === 'boolean') isDarkMode.value = saved.isDarkMode;
-          if (typeof saved.isCompactMode === 'boolean') isCompactMode.value = saved.isCompactMode;
-        }
-      } catch {
-        // ignore
-      }
-
-      // 优先使用主应用传递的主题配置
-      if (typeof incoming?.token?.colorPrimary === 'string') {
-        primaryColor.value = incoming.token.colorPrimary;
-      }
-      if (incoming?.mode) {
-        isDarkMode.value = incoming.mode.dark;
-        isCompactMode.value = incoming.mode.compact;
-      }
+    // 优先使用主应用传递的主题配置
+    if (typeof incoming?.token?.colorPrimary === 'string') {
+      primaryColor.value = incoming.token.colorPrimary;
+    }
+    if (incoming?.mode) {
+      isDarkMode.value = incoming.mode.dark;
+      isCompactMode.value = incoming.mode.compact;
     }
 
     // 初始化时同步CSS变量

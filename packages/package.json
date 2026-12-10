@@ -5,10 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:jsp-theme": "vite --mode development.jsp-theme --config vite.config.jsp-theme.ts",
     "build": "vite build && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist && node ../scripts/check-page-budget.mjs dist --chunk=App --entry=src/router/index.ts --entry=src/views/Demo/index.vue --max-bytes=4000000",
-    "build:jsp": "vite build --config vite.config.jsp.ts --mode production.jsp && node ../scripts/precompress-dist.mjs dist-jsp && node ../scripts/check-build-bundle.mjs dist-jsp",
-    "build:jsp-theme": "vite build --config vite.config.jsp-theme.ts --mode production.jsp-theme && node ../scripts/precompress-dist.mjs --latest-jsp-theme && node ../scripts/check-build-bundle.mjs --latest-jsp-theme",
     "build:standalone": "vite build --mode production.standalone && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist && node ../scripts/check-page-budget.mjs dist --chunk=App --entry=src/router/index.ts --entry=src/views/Demo/index.vue --entry=src/layout/MainLayout.vue --max-bytes=4000000",
     "build:check": "vue-tsc && pnpm build",
     "preview": "vite preview",

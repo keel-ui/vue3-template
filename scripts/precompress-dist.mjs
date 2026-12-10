@@ -1,4 +1,4 @@
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { brotliCompress, constants, gzip } from 'node:zlib';
 import { extname, join, resolve } from 'node:path';
@@ -28,30 +28,6 @@ const collectFiles = async directory => {
   }
 
   return files;
-};
-
-/**
- * 获取 JSP 主题构建最近一次生成的输出目录。
- * @returns 最近更新的主题构建目录
- */
-const resolveLatestJspThemeDirectory = async () => {
-  const entries = await readdir(process.cwd(), { withFileTypes: true });
-  const candidates = await Promise.all(
-    entries
-      .filter(entry => entry.isDirectory() && entry.name.startsWith('dist-jsp-'))
-      .map(async entry => {
-        const directory = join(process.cwd(), entry.name);
-        const metadata = await stat(directory);
-        return { directory, mtimeMs: metadata.mtimeMs };
-      })
-  );
-
-  const latest = candidates.sort((left, right) => right.mtimeMs - left.mtimeMs)[0];
-  if (!latest) {
-    throw new Error('未找到 dist-jsp-* 主题构建目录');
-  }
-
-  return latest.directory;
 };
 
 /**
@@ -110,10 +86,7 @@ const compressFiles = async files => {
  * 执行构建产物预压缩。
  */
 const main = async () => {
-  const targetArgument = process.argv[2];
-  const targetDirectory = targetArgument === '--latest-jsp-theme'
-    ? await resolveLatestJspThemeDirectory()
-    : resolve(process.cwd(), targetArgument || 'dist');
+  const targetDirectory = resolve(process.cwd(), process.argv[2] || 'dist');
   const files = await collectFiles(targetDirectory);
   const generated = await compressFiles(files);
 

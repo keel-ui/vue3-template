@@ -191,11 +191,6 @@ async function writeEnvFiles(targetRoot, appName, apiBase, activeRule, proxyTarg
 
   const devEnv = `VITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\n`
   const prodEnv = `VITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\nVITE_STANDALONE_DEPLOY=false\nVITE_STANDALONE_LAYOUT=true\n`
-  const prodJspEnv = `VITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\nVITE_IS_JSP=true\nVITE_STANDALONE_DEPLOY=false\n`
-
-  // JSP 主题环境
-  const devJspThemeEnv = `VITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\nVITE_JSP_THEME=classic-blue\n`
-  const prodJspThemeEnv = `VITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\nVITE_IS_JSP=true\nVITE_JSP_THEME=classic-blue\n`
 
   // 独立部署生产环境
   const standaloneEnv = `# 独立部署专用环境变量\n# 通过 pnpm build:standalone 触发\n\nVITE_SUB_APP_NAME=${subAppName}\nVITE_API_BASE_URL=${apiBase}\nVITE_ACTIVE_RULE=${fullActiveRule}\nVITE_PROXY_TARGET=${proxyTarget}\n\n# 独立部署标志\nVITE_STANDALONE_DEPLOY=true\n# 独立部署时是否强制显示布局菜单\nVITE_STANDALONE_LAYOUT=true\n`
@@ -204,9 +199,6 @@ async function writeEnvFiles(targetRoot, appName, apiBase, activeRule, proxyTarg
   await ensureDir(pkgRoot)
   await fs.writeFile(path.join(pkgRoot, '.env.development'), devEnv, 'utf8')
   await fs.writeFile(path.join(pkgRoot, '.env.production'), prodEnv, 'utf8')
-  await fs.writeFile(path.join(pkgRoot, '.env.production.jsp'), prodJspEnv, 'utf8')
-  await fs.writeFile(path.join(pkgRoot, '.env.development.jsp-theme'), devJspThemeEnv, 'utf8')
-  await fs.writeFile(path.join(pkgRoot, '.env.production.jsp-theme'), prodJspThemeEnv, 'utf8')
   await fs.writeFile(path.join(pkgRoot, '.env.production.standalone'), standaloneEnv, 'utf8')
 }
 
@@ -523,8 +515,6 @@ async function main() {
       'node_modules/**',
       'packages/node_modules/**',
       'packages/dist/**',
-      'packages/dist-jsp/**',
-      'packages/dist-jsp-*/**',
       '.codegraph/**',
       'specs/archive/**',
       'dist/**',

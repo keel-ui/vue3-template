@@ -87,7 +87,6 @@ coverage/
 tmp/
 temp/
 packages/dist/
-packages/dist-jsp*
 packages/node_modules/
 packages/.DS_Store
 
