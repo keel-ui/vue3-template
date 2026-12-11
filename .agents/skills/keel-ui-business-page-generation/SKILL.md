@@ -18,11 +18,12 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 只写文档、提交信息或发版流程，不生成业务页面代码。
 - 用户明确要求不用 Keel UI 组件库。
 
-## 必读参考
+## 按需参考
 
 - 组件来源速查：`./references/component-map.md`
 - Hooks 速查：`./references/hooks-map.md`
 - Utils 速查：`./references/utils-map.md`
+- Token 速查：`./references/tokens-map.md`
 - 列表与表格细节：`../page-list-module/SKILL.md`
 - 表单与 Formily 细节：`../page-form-module/SKILL.md`
 - 树形细节：`../ktree-usage/SKILL.md`
@@ -33,14 +34,14 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ## 文档检索顺序
 
-1. 当前会话可用 keel-ui MCP 时，生成业务代码前先调用一次 `get_codegen_rules`；不确定导出时用 `list_components`，配置组件/Hook/Utils 前用 `get_component_docs`，复杂场景用 `get_demo`，不确定归属时用 `search_docs`。
+1. 当前会话可用 keel-ui MCP 时，生成业务代码前先调用 `get_codegen_rules` 和 `resolve_keel_imports`；不确定导出时用 `list_components`，配置组件/Hook/Utils 前用 `get_component_docs`，复杂场景用 `get_demo`，不确定归属时用 `search_docs`。
 2. MCP 查询未命中时，先用 `list_components` 或 `search_docs` 校正名称；只有 MCP 工具不可用、调用失败或校正后仍无结果时，才读取最新 `llms-full.txt`。
 3. MCP/`llms-full.txt` 与当前项目的依赖版本或导出不一致时，使用当前项目源码、CodeGraph 和可编译导出交叉核验，明确记录差异，不猜测 API。
 4. 当前 Skill 已被本地加载时不得再用 `get_skill` 查询自身；仅在所需子 Skill 未同步到本地时才用 `list_skills/get_skill` 兜底。
 
 ## 硬约束（禁止/必须）
 
-- 生成页面前必须先判定组件来源：Keel UI 已封装的组件从 `@keel-ui/components` 导入。
+- 生成页面前必须先判定组件来源：以 `resolve_keel_imports` 返回的所属领域包与样式为准。
 - 表单默认使用 `KFormily + JSON Schema`，业务代码禁止导入 `@formily/antdv` UI 组件。
 - 所有 `KFormily` 横向业务表单必须显式设置固定 `labelWidth` 与 `labelAlign: 'right'`，并使用 `FormLayout -> FormGrid -> 字段` 响应式结构；禁止用 `minColumns: maxColumns` 固定列数破坏响应式。
 - 标准列表/CRUD 查询区必须采用 `KCard -> search-content -> search-form(KFormily) + search-actions(KButton 查询/重置)` 的纵向布局；按钮行独占下一行并右对齐，缩放或窄屏字段换行后仍位于搜索卡片右下角。
@@ -61,7 +62,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 页面包含导出、报表、模板或附件下载时必须遵循 `file-export-download`，使用 `handleBlobResponse(res.data, res.headers)`，并检查生成方法是否已包含 `responseType: 'blob'`。
 - **全链路国际化工厂函数规范（Critical）**：
   - 若当前项目支持或启用了多语言（存在 `locales/` 目录或依赖了 `vue-i18n`），页面开发必须全链路遵循国际化规范，**严禁在模板、`constant.ts` 或 Hook 中硬编码中文**；
-  - 表格列定义统一采用 `createColumns(t)` 工厂函数，操作列采用 `createActionConfig(handlers, t)` 工厂函数；
+  - 表格列定义统一采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createRowActions(handlers, t): KTableActionConfig`；
   - 分页 `pagination` 必须绑定 `showTotal: (total: number) => t('common.total', { total })`；
   - 查询/编辑表单 Schema 采用 `createSearchSchema(t)` / `createFormSchema(t)` 工厂函数并由 `computed` 驱动；
   - 页面所有操作按钮（查询、重置、新增、批量操作等）必须使用多语言词条；
@@ -71,12 +72,8 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ### 统一消费与构建契约
 
-- 默认单包安装，从 `@keel-ui/components` 具名导入并局部注册；不全局安装 KeelUI，不拆新的功能包。
-- `@keel-ui/components/table`、`@keel-ui/components/formily` 自 1.6.7 起公开，是可选入口；旧版本先核对 exports，禁止批量改写根入口。
-- 子路径与插件改善加载边界，不减少默认安装依赖；VXE/Formily 仍由组件库配套安装。
-- 官方 `@keel-ui/components/vite` 插件自 1.7.0 起已发布，完整验收范围为 Vite 6。旧项目先读取实际安装版本、exports 和现有插件，禁止与旧隔离插件同时运行。
-- 生成代码前用 MCP `get_consumption_contract` 核对版本；未知版本不得假设新插件可用。文档站 Demo 的样式导入不能直接复制为业务全局样式策略。
-- **文件预览 PPTX（实验性 opt-in）**：`KFilePreview` 默认支持 docx/xlsx/pdf/图片等主流格式；仅当业务明确需要 `.pptx` 预览时，按需安装 `@aiden0z/pptx-renderer@1.4.0` 并在应用入口调用 `@keel-ui/components/file-preview/pptx` 的 `registerPptxRenderer()`，禁止业务代码直接导入 `@aiden0z/pptx-renderer`。
+- Vue 组件使用领域包的具名导入，轻量聚合入口可用于既有业务。扩展安装和样式加载见 [重型扩展](../keel-heavy-extensions/SKILL.md)。
+- 用 `get_consumption_contract` 核对目标版本，按需加载主题包、组件样式及直接 peer。旧工程升级见 [v3 迁移](../keel-v3-migration/SKILL.md)。
 
 ## 标准代码骨架
 
@@ -96,20 +93,21 @@ src/views/{module-name}/
 
 ## 生成流程
 
-1. 读取本 skill 的三个 reference，并按上述文档检索顺序核对真实 API 与导出，禁止根据旧示例猜测。
+1. 按陌生符号和功能选择对应 reference，并按上述文档检索顺序核对真实 API 与导出，禁止根据旧示例猜测。
 2. 读取 `theme-token-usage`，检查项目真实主题变量与运行时同步链路。
 3. 若有截图或旧项目路径，先按 `prototype-page-acceptance` 提取布局、按钮位置、表格高度、抽屉宽度、字段控件类型等验收项。
 4. 按需求类型加载细分 skill：列表与可编辑表格读 `page-list-module`；表单读 `page-form-module`；树读 `ktree-usage`；导出下载读 `file-export-download`；具体组件 Props/Events 通过 MCP `get_component_docs`/`get_demo` 核对。
 5. 先设计 `constant.ts`、`style.less` 和 hooks；独立类型或私有视图确有需要时再增加 `types.ts`/`components/`，最后写 `index.vue` 组合视图。
 6. 对 API 请求使用 Orval 真实生成类型和导出，在 hooks 内封装 loading、分页映射和失败后状态；错误 Toast 由 mutator 统一处理。
-7. 交付前检查导入来源、真实组件 API、分页字段、Formily schema 层级、主题 Token、查询按钮右下角布局、表格工具栏、样式作用域、删除确认和原型对照清单。
+7. 调用 `validate_keel_code`，对变更后的表单 Schema 调用 `verify_formily_schema`，并检查导入来源、真实组件 API、分页字段、Formily schema 层级、主题 Token、查询按钮右下角布局、表格工具栏、样式作用域、删除确认和原型对照清单。
 
 ## 最小组合示例
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { KButton, KCard, KTable } from '@keel-ui/components';
+import { KButton, KCard } from '@keel-ui/core';
+import { KTable } from '@keel-ui/table';
 import { useTableHeight } from '@keel-ui/hooks';
 import { TABLE_COLUMNS } from './constant';
 import { useRuleList } from './hooks/useRuleList';
@@ -153,7 +151,7 @@ const openCreate = (): void => {
 
 ## 交付检查清单
 
-- [ ] 已优先复用 `@keel-ui/components`、`@keel-ui/hooks`、`@keel-ui/utils`。
+- [ ] 已按解析出的领域包复用组件、Hooks 与 Utils。
 - [ ] `index.vue` 不超过 150 行，业务逻辑、常量、列配置和样式已按职责拆分。
 - [ ] 未出现未导出的 K 前缀组件。
 - [ ] 未导入 `@formily/antd-v3`、`@formily/antd` 或业务层 `@formily/antdv` UI 组件。

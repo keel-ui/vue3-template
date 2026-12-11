@@ -22,7 +22,7 @@ description: 检查前端业务仓库在提交前或 PR 审查中是否存在范
 - **必须先跑确定性脚本取证**：严禁凭肉眼浏览 diff 拍脑袋下结论，必须优先执行本技能内置脚本 `scripts/detect-scope-creep.mjs` 获取文件扩散评分与结构化违规清单。
 - **脚本零副作用**：内置脚本为纯本地只读检查，不得修改工作区文件、不得访问凭据或网络。
 - **分级处置原则**：
-  - `error` 级红线（`INDEX_VUE_OVER_150_LINES`、`DIRECT_STYLE_IMPORT`、`HALLUCINATED_Y_COMPONENT`）必须阻塞合并并先修复；
+  - `error` 级红线（`KEEL_INDEX_VUE_OVER_150_LINES`、`KEEL_DIRECT_STYLE_IMPORT`、`KEEL_HALLUCINATED_COMPONENT`、`KEEL_HEAVY_ENTRY_IMPORT`、`KEEL_LEGACY_TOKEN`）必须阻塞合并并先修复；
   - 触碰 `mutator` 或 `vite.config` 等敏感文件必须在审查报告顶部显式标红并确认是否有明确授权；
   - `spreadScore >= 55` 或跨越 3 个以上业务模块时，必须给出按功能边界拆分原子提交的具体方案。
 - **禁止静默回滚他人改动**：发现无关改动时先列清单征得用户确认，不得擅自执行 `git checkout --` 或 `git reset`。

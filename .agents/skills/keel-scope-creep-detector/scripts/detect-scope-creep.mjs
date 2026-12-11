@@ -10,36 +10,39 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import {
+  findHardcodedColors,
+  findLegacyTokens,
+  inspectConsumptionImports,
+  isPrecisionSensitive,
+} from './consumption.bundle.mjs';
 
 /** 业务高危敏感路径规则。 */
 const SENSITIVE_PATTERNS = [
   {
     rx: /(?:^|\/)mutator\.[jt]s$/,
-    code: 'HIGH_RISK_MUTATOR',
+    code: 'KEEL_HIGH_RISK_MUTATOR',
     message: '触碰核心请求拦截文件 mutator（禁止无授权修改）',
   },
   {
     rx: /(?:^|\/)vite\.config\.[cm]?[jt]s$/,
-    code: 'HIGH_RISK_BUILD_CONFIG',
+    code: 'KEEL_HIGH_RISK_BUILD_CONFIG',
     message: '触碰 Vite 构建配置（改动前需给 dry-run 方案）',
   },
   {
     rx: /(?:^|\/)package\.json$/,
-    code: 'SCOPE_MANIFEST_TOUCHED',
+    code: 'KEEL_SCOPE_MANIFEST_TOUCHED',
     message: '触碰 package.json，请确认是否为本次需求必需依赖变更',
   },
 ];
 
-/** 虚构 K 前缀组件正则（与 preview-validator.js 保持 12 项完全对齐）。 */
-const HALLUCINATED_Y_RE =
-  /\b(KModal|KDrawer|KInput|KPopconfirm|KSelect|KDatePicker|KInputNumber|KSwitch|KCheckbox|KRadio|KTextarea|KForm)\b/;
+/** 拦截模板中的常见虚构组件与其他轨道组件。 */
+const HALLUCINATED_KEEL_RE =
+  /<(KModal|KDrawer|KInput|KPopconfirm|KSelect|KDatePicker|KInputNumber|KSwitch|KCheckbox|KRadio|KTextarea|KForm|YTable|YFormily|YTree)\b/;
 
-/** 雪花大数强转高危写法正则。 */
-const BIGINT_CAST_RE =
-  /(?:Number|parseInt|parseFloat)\s*\(\s*[a-zA-Z0-9_.]*(?:id|Id|ID|amount|Amount|price|Price|money|Money)\b|\+[a-zA-Z0-9_.]*(?:id|Id|ID)\b/;
-
-/** 业务硬编码色值（仅检测常见十六进制色值，排除 CSS 变量回退中的少量合法场景由人工复核）。 */
-const HARDCODED_HEX_RE = /#[0-9a-fA-F]{6}\b/;
+/** 取得常见强转表达式中的最后一级字段名，敏感字段由 MCP 共用策略识别。 */
+const CAST_RE = /(?:\b(?:Number|parseInt|parseFloat)\s*\(\s*|(?:^|[=(,:;]\s*)\+)([\w.]+)\b/gm;
 
 /** 解析命令行参数。 */
 function parseArgs(argv) {
@@ -68,9 +71,17 @@ function runGit(cwd, args) {
 
 /** 收集本次改动的文件清单及对应增删行数。 */
 function collectChangedFiles(cwd, staged, base) {
-  const diffArgs = ['diff', '--numstat'];
+  const diffArgs = ['diff', '--numstat', '--no-renames'];
   if (staged) diffArgs.push('--cached');
   else if (base) diffArgs.push(`${base}...HEAD`);
+  else if (runGit(cwd, ['rev-parse', '--is-inside-work-tree']) === 'true') {
+    try {
+      runGit(cwd, ['rev-parse', '--verify', 'HEAD']);
+      diffArgs.push('HEAD');
+    } catch {
+      // 新仓空 HEAD 使用 git diff 的默认基线。
+    }
+  }
 
   const raw = runGit(cwd, diffArgs);
   const files = [];
@@ -120,7 +131,7 @@ function inferModuleBucket(relPath) {
 }
 
 /** 扫描单个改动文件的 Keel 架构红线。 */
-function scanFileViolations(cwd, relPath) {
+function scanFileViolations(cwd, relPath, revision) {
   const findings = [];
   const norm = relPath.replace(/\\/g, '/');
 
@@ -130,18 +141,30 @@ function scanFileViolations(cwd, relPath) {
     }
   }
 
-  const abs = path.join(cwd, relPath);
-  if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return findings;
   if (!/\.(?:vue|ts|tsx|js|jsx|less|css|scss)$/.test(norm)) return findings;
-
-  const content = fs.readFileSync(abs, 'utf8');
-  const lines = content.split(/\r?\n/);
+  const abs = path.join(cwd, relPath);
+  let content;
+  if (revision !== null) {
+    try {
+      content = execFileSync('git', ['show', `${revision}:${relPath}`], {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch {
+      return findings;
+    }
+  } else {
+    if (!fs.existsSync(abs) || !fs.lstatSync(abs).isFile()) return findings;
+    content = fs.readFileSync(abs, 'utf8');
+  }
+  const lines = content.trimEnd().split(/\r?\n/);
 
   if (/(?:^|\/)index\.vue$/.test(norm) && lines.length > 150) {
     findings.push({
       level: 'error',
       file: norm,
-      code: 'INDEX_VUE_OVER_150_LINES',
+      code: 'KEEL_INDEX_VUE_OVER_150_LINES',
       message: `主组件 index.vue 当前 ${lines.length} 行，超过 150 行上限，请拆分 constant.ts / hooks / style.less`,
     });
   }
@@ -151,47 +174,63 @@ function scanFileViolations(cwd, relPath) {
       findings.push({
         level: 'error',
         file: norm,
-        code: 'DIRECT_STYLE_IMPORT',
+        code: 'KEEL_DIRECT_STYLE_IMPORT',
         message: '检测到在脚本中直接 import .less 文件，业务代码应改为 <style scoped lang="less">@import ...;</style>',
       });
     }
-    const yMatch = content.match(HALLUCINATED_Y_RE);
-    if (yMatch) {
+    const tag = content.match(HALLUCINATED_KEEL_RE);
+    if (tag) {
       findings.push({
         level: 'error',
         file: norm,
-        code: 'HALLUCINATED_Y_COMPONENT',
-        message: `检测到不存在的虚构组件 ${yMatch[1]}，未封装能力请使用 ant-design-vue`,
+        code: 'KEEL_HALLUCINATED_COMPONENT',
+        message: `检测到不存在的虚构组件 ${tag[1]}，未封装能力请使用 ant-design-vue`,
       });
     }
-    if (BIGINT_CAST_RE.test(content)) {
+    if ([...content.matchAll(CAST_RE)].some(match => isPrecisionSensitive(match[1].split('.').at(-1)))) {
       findings.push({
         level: 'warn',
         file: norm,
-        code: 'BIGINT_PRECISION_CAST',
+        code: 'KEEL_BIGINT_PRECISION_CAST',
         message: '检测到对 id/amount/price 等字段执行 Number()/parseInt/+x 数值强转，请保持字符串透传',
       });
     }
   }
 
   if (/\.(?:vue|less|css|scss)$/.test(norm)) {
-    const hexLines = [];
-    for (let i = 0; i < lines.length; i += 1) {
-      const line = lines[i];
-      if (line.includes('var(--')) continue;
-      if (HARDCODED_HEX_RE.test(line)) {
-        hexLines.push(i + 1);
-      }
+    const colorLines = [];
+    const legacyLines = [];
+    for (const [index, line] of lines.entries()) {
+      const properties = line.matchAll(
+        /\b(?:[\w-]*color|background(?:-image)?|border(?:-(?:top|right|bottom|left))?|(?:box|text)-shadow|outline|fill|stroke)\s*:\s*([^;{}]+)/gi
+      );
+      if ([...properties].some(match => !findHardcodedColors(match[1]).next().done)) colorLines.push(index + 1);
+      if (!findLegacyTokens(line).next().done) legacyLines.push(index + 1);
     }
-    if (hexLines.length > 0) {
+    if (colorLines.length)
       findings.push({
         level: 'warn',
         file: norm,
-        code: 'HARDCODED_HEX_COLOR',
-        message: `第 ${hexLines.slice(0, 5).join(', ')} 行检测到硬编码十六进制色值，请确认是否应替换为动态语义 Token`,
+        line: colorLines[0],
+        code: 'KEEL_HARDCODED_COLOR',
+        message: `第 ${colorLines.slice(0, 5).join(', ')} 行含硬编码色值，请核对动态语义 Token。`,
       });
-    }
+    if (legacyLines.length)
+      findings.push({
+        level: 'error',
+        file: norm,
+        line: legacyLines[0],
+        code: 'KEEL_LEGACY_TOKEN',
+        message: `第 ${legacyLines.slice(0, 5).join(', ')} 行使用旧轨道主题变量，请改用 --keel-*。`,
+      });
   }
+
+  findings.push(
+    ...inspectConsumptionImports(content, norm).map(finding => ({
+      ...finding,
+      file: norm,
+    }))
+  );
 
   return findings;
 }
@@ -200,6 +239,7 @@ function scanFileViolations(cwd, relPath) {
 export function analyzeScopeCreep(opts = {}) {
   const cwd = opts.cwd || process.cwd();
   const files = collectChangedFiles(cwd, Boolean(opts.staged), opts.base || null);
+  const revision = opts.staged ? '' : opts.base ? 'HEAD' : null;
   const buckets = new Map();
   const findings = [];
   let totalAdded = 0;
@@ -210,7 +250,7 @@ export function analyzeScopeCreep(opts = {}) {
     totalDeleted += item.deleted;
     const bucket = inferModuleBucket(item.path);
     buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
-    findings.push(...scanFileViolations(cwd, item.path));
+    findings.push(...scanFileViolations(cwd, item.path, revision));
   }
 
   const bucketList = Array.from(buckets.entries()).map(([module, fileCount]) => ({ module, fileCount }));
@@ -262,6 +302,6 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   main();
 }

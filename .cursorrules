@@ -20,6 +20,9 @@
 - keel-dependency-doctor: .agents/skills/keel-dependency-doctor/SKILL.md
 - keel-ripple-checker: .agents/skills/keel-ripple-checker/SKILL.md
 - keel-scope-creep-detector: .agents/skills/keel-scope-creep-detector/SKILL.md
+- keel-heavy-extensions: .agents/skills/keel-heavy-extensions/SKILL.md
+- keel-formily-kernel: .agents/skills/keel-formily-kernel/SKILL.md
+- keel-v3-migration: .agents/skills/keel-v3-migration/SKILL.md
 
 # General Instruction:
 # Before starting any complex task, check if it falls under one of the skills above.

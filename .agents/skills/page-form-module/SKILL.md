@@ -47,7 +47,7 @@ description: 指导实现 Keel UI 新增、编辑、查看与分步向导表单�
 - 长整型 ID 按字符串原样回填和提交，禁止 `Number()`/`parseInt()`；表单中的普通数值按生成 DTO 真实类型处理。
 - **分步表单默认策略**：涉及多步骤向导录入时，统一采用 Ant Design Vue `Steps` + 多个独立 `KFormily` 实例分步渲染与独立校验，跨步数据保存在同一 Hook 响应式模型中，最后一步聚合提交（禁止用单个巨型表单硬藏字段模拟向导）。
 - **联动与副作用**：字段显隐、禁用、异步级联下拉统一优先用 Schema `x-reactions` 或 `effects` + `field.dataSource` 实现；业务侧严禁导入 `@formily/antdv` / `@formily/antd*` UI 包。
-- **消费契约核对**：优先从 `@keel-ui/components` 根入口具名导入 `KFormily`；使用子路径或插件前先通过 MCP `get_consumption_contract` 核对当前安装版本，未知版本不得猜测新能力。
+- **消费契约核对**：从 `@keel-ui/formily` 具名导入 `KFormily`。通过 MCP `resolve_keel_imports` 核对样式入口与 peer，交付前用 `verify_formily_schema` 核验回填、联动与校验。
 - 禁止使用 `if (res?.success)` 包裹保存成功逻辑，也禁止在 `catch` 重复 `message.error`。
 
 ## 标准代码骨架

@@ -29,27 +29,14 @@ description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型�
 
 ## Token 选择
 
-按以下优先级选值：
+应用入口引入 `@keel-ui/tokens/tokens.css`。在 [生成的 Token 图谱](../keel-ui-business-page-generation/references/tokens-map.md) 或 MCP `query_design_tokens` 中按语义查值。色差反查可辅助设计对齐，状态与颜色用途仍由设计语义决定。
 
-| 语义 | 优先使用 | 兼容选择 |
-| --- | --- | --- |
-| 主色 | `var(--primary-color, #3371ff)` | `var(--keel-color-primary-6, #3371ff)` |
-| hover | `var(--primary-color-hover, #4096ff)` | `var(--keel-color-primary-5, #4096ff)` |
-| active | `var(--primary-color-active, #0958d9)` | `var(--keel-color-primary-7, #0958d9)` |
-| 成功/警告/错误/信息 | `--success-color` / `--warning-color` / `--error-color` / `--info-color` | 对应 `--keel-color-*-6` |
-| 正文/次要文字 | `--text-color` / `--text-color-secondary` | 使用项目已有语义 Token |
-| 容器/页面背景 | `--bg-color-container` / `--bg-color` | 使用项目已有语义 Token |
-| 边框/分割线 | `--border-color` / `--border-color-split` | 使用项目已有语义 Token |
-| 反色文字 | `--text-color-inverse` | 不直接写 `#fff` |
-
-需要主色透明背景、focus ring 或阴影时，从真实主色动态派生：
+从动态主色派生透明背景与焦点环：
 
 ```less
-background: color-mix(in srgb, var(--primary-color, #3371ff) 10%, transparent);
-box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #3371ff) 15%, transparent);
+background: color-mix(in srgb, var(--keel-color-primary-6) 10%, transparent);
+box-shadow: 0 0 0 3px color-mix(in srgb, var(--keel-color-primary-6) 15%, transparent);
 ```
-
-仅当主题同步逻辑明确维护 `--primary-1` 时才可使用 `var(--primary-1)`。禁止用带蓝色 fallback 的 `var(--primary-1, rgba(...))` 冒充动态主题；变量未同步时，红色等主题仍会回落为蓝色。
 
 ## 硬约束（禁止/必须）
 
@@ -59,37 +46,35 @@ box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #3371ff) 15%, tran
 - `var()` fallback 必须与项目默认 Token 一致；fallback 只负责兼容，不得成为实际换肤来源。
 - 禁止在页面局部随意发明 `--primary-light` 等新变量。确需新增时，必须在统一主题源声明，并在运行时主题同步链路中更新。
 - 禁止对 CSS 变量使用 Less 编译期颜色函数，例如 `fade(@primary-color, 10%)`；`@primary-color` 指向 `var()` 时无法可靠计算。
-- 禁止写 `rgba(var(--primary-color), 0.1)`；十六进制 CSS 变量不能直接作为 `rgba()` 通道参数。
+- 禁止写 `rgba(var(--keel-color-primary-6), 0.1)`；十六进制 CSS 变量不能直接作为 `rgba()` 通道参数。
 - 固定数据可视化色板、品牌资产原色或遮罩色允许保留，但必须与换肤语义无关，并添加中文说明。
 - 新增交互样式时必须覆盖 default、hover、active、selected、focus、disabled 中实际存在的状态。
 
 ## 标准代码骨架
 
 ```less
-@import url('@/styles/variables.less');
-
 .module-card {
-  color: var(--text-color, rgba(0, 0, 0, 0.88));
-  background: var(--bg-color-container, #fff);
-  border: 1px solid var(--border-color-split, #f0f0f0);
+  color: var(--keel-text-primary);
+  background: var(--keel-bg-container);
+  border: 1px solid var(--keel-border-secondary);
 
   &__link {
-    color: var(--primary-color, #3371ff);
+    color: var(--keel-color-primary-6);
 
     &:hover {
-      color: var(--primary-color-hover, #4096ff);
+      color: var(--keel-color-primary-5);
     }
   }
 
   &.is-selected {
-    color: var(--primary-color, #3371ff);
-    background: color-mix(in srgb, var(--primary-color, #3371ff) 10%, transparent);
-    border-color: var(--primary-color, #3371ff);
+    color: var(--keel-color-primary-6);
+    background: color-mix(in srgb, var(--keel-color-primary-6) 10%, transparent);
+    border-color: var(--keel-color-primary-6);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #3371ff) 15%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--keel-color-primary-6) 15%, transparent);
   }
 }
 ```

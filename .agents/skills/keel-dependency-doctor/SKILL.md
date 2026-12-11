@@ -7,7 +7,7 @@ description: 对前端或移动端微应用的 package.json 执行静态依赖�
 
 ## 触发条件
 
-- 准备升级 `@keel-ui/components`、`@keel-ui/hooks`、`@keel-ui/utils`、`@keel-ui/theme` 或 Vite / Vue 相关依赖前，需要评估破坏性变更与升级检查项。
+- 准备升级 `@keel-ui/components`、`@keel-ui/hooks`、`@keel-ui/utils`、`@keel-ui/tokens` 或 Vite / Vue 相关依赖前，需要评估破坏性变更与升级检查项。
 - 接手存量微应用或排查构建/样式隔离/移动端打包异常时，需要对 `package.json` 做全面依赖健康度诊断。
 - 需要核查移动端项目是否误引 PC 端包、业务项目是否误装 `@formily/antdv` 或存在 `*`/`latest` 浮动版本。
 
@@ -19,13 +19,13 @@ description: 对前端或移动端微应用的 package.json 执行静态依赖�
 
 ## 硬约束（禁止/必须）
 
-- **纯静态只读体检**：内置脚本仅读取 `package.json`，严禁触碰 `.npmrc`、读取私服鉴权 Token 或在未经确认时执行 `pnpm up` / 改写锁文件。
-- **必须联动 MCP 核对消费契约**：凡体检报告中检出 `@keel-ui/components`，必须调用 `@keel-ui/mcp` 的 `get_consumption_contract({ componentsVersion })` 核对当前版本与目标版本的子路径、peerDependencies 及 `@keel-ui/components/vite` 插件边界；未知版本严禁凭记忆推断新能力。
+- **纯静态只读体检**：内置脚本读取 `package.json` 与显式指定的源码，严禁触碰 `.npmrc`、读取私服鉴权 Token 或在未经确认时执行 `pnpm up` / 改写锁文件。
+- **必须联动 MCP 核对消费契约**：凡体检报告中检出 `@keel-ui/components`，必须调用 `@keel-ui/mcp` 的 `get_consumption_contract({ componentsVersion })` 核对当前版本与目标版本的包入口及 peerDependencies；未知版本严禁凭记忆推断新能力。
 - **阻断级依赖违规必须标红**：
   - 移动端微应用（含 `vant` / `@keel-ui/mobile-formily` / `@capacitor/core`）严禁引入 `@keel-ui/components`、`ant-design-vue`、`vxe-table`；
-  - 业务微应用严禁直接依赖 `@formily/antdv` / `@formily/antd*`；
+  - v3 业务微应用禁止直接依赖旧 `@formily/*` 包；
   - 严禁在生产项目中使用 `latest`、`*`、`next` 等不可复现浮动版本。
-- **冲突插件零并存**：若启用 `@keel-ui/components/vite` 官方样式隔离插件，必须排查并移除旧版样式前缀/隔离插件。
+- **升级核查**：迁移遗留配置应移除已退役的 `@keel-ui/components/vite`，完整升级走 [v3 迁移](../keel-v3-migration/SKILL.md)。
 
 ## 标准代码骨架
 
@@ -35,7 +35,10 @@ description: 对前端或移动端微应用的 package.json 执行静态依赖�
 # 1. 自动识别项目形态（PC / Mobile）并输出 JSON 诊断报告
 node .agents/skills/keel-dependency-doctor/scripts/diagnose-deps.mjs --pkg ./package.json --json
 
-# 2. 强制按移动端规则体检
+# 2. 可重复传入入口与业务文件，检查重型导入
+node .agents/skills/keel-dependency-doctor/scripts/diagnose-deps.mjs --file src/main.ts --file src/views/editor/index.vue --json
+
+# 3. 强制按移动端规则体检
 node .agents/skills/keel-dependency-doctor/scripts/diagnose-deps.mjs --pkg ./package.json --mode mobile --json
 ```
 

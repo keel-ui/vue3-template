@@ -1,6 +1,6 @@
 ---
 name: ktree-usage
-description: 指导 Keel UI 左树右表、组织树、分类树、目录树和节点管理页使用 @keel-ui/components 的 KTree，覆盖 fieldNames 字段映射、搜索过滤、受控选中、节点动作、删除确认、虚拟滚动和自适应高度；当生成或修改树形筛选、左树右表、树搜索或树节点操作时使用。
+description: 指导 Keel UI 左树右表、组织树、分类树、目录树和节点管理页使用 @keel-ui/core 的 KTree，覆盖 fieldNames 字段映射、搜索过滤、受控选中、节点动作、删除确认、虚拟滚动和自适应高度；当生成或修改树形筛选、左树右表、树搜索或树节点操作时使用。
 ---
 
 # KTree 使用
@@ -25,13 +25,13 @@ description: 指导 Keel UI 左树右表、组织树、分类树、目录树和�
 
 ## 硬约束（禁止/必须）
 
-- 从 `@keel-ui/components` 导入 `KTree`、`KTreeActionItem` 等真实导出；高度使用 `@keel-ui/hooks` 的 `useTreeHeight`。
+- 从 `@keel-ui/core` 导入 `KTree`、`KTreeActionItem` 等真实导出；高度使用 `@keel-ui/hooks` 的 `useTreeHeight`。
 - 数据字段不一致时配置 `fieldNames`，不为了改名重复递归复制树数据。
 - 搜索使用 `filterable + v-model:searchValue`；受控选中使用 `v-model:selectedKeys`。
 - 普通节点菜单使用 `showActions + getNodeActions`，并监听 `@action`。`KTreeActionItem` 只支持 `key/label/icon/disabled/danger`，禁止臆造 `isConfirm/click` 等字段。
 - `danger: true` 只改变危险项视觉，不会弹出确认框。删除必须放在节点附近的 `#node-suffix` 或当前选中节点操作区，用 Ant Design Vue `Popconfirm` 的 `@confirm` 调用接口；不使用居中 `Modal.confirm`。
 - 树区域需要滚动时绑定 `:height="treeHeight"`，不默认添加 `:virtual="true"`。只有展开后可见扁平节点数 `* itemHeight > height` 时才会实际裁剪 DOM。
-- 使用 KTree 内置搜索时，高度 Hook 通过 `extraOffset: YTREE_SEARCH_HEIGHT` 扣除 48px；不再叠加无依据的魔法数。
+- 手动管理高度且开启 KTree 内置搜索时，高度 Hook 可通过 `extraOffset: KTREE_SEARCH_HEIGHT` 扣除 48px；不再叠加无依据的魔法数。
 - 左树右表优先组合 `KSplitPane + KCard + KTree + KTable`；切换节点时同步查询条件并把右表分页重置为第 1 页。
 - 节点删除 API 的错误由 `mutator.ts` 统一提示并 reject；不在 `else/catch` 重复 `message.error`。
 
@@ -40,8 +40,8 @@ description: 指导 Keel UI 左树右表、组织树、分类树、目录树和�
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { KTree, type KTreeActionItem } from '@keel-ui/components';
-import { useTreeHeight, YTREE_SEARCH_HEIGHT } from '@keel-ui/hooks';
+import { KTree, type KTreeActionItem } from '@keel-ui/core';
+import { useTreeHeight, KTREE_SEARCH_HEIGHT } from '@keel-ui/hooks';
 
 /** 树节点数据。 */
 interface TreeNode {
@@ -59,7 +59,7 @@ const treeData = ref<TreeNode[]>([]);
 const searchValue = ref('');
 const selectedKeys = ref<Array<string | number>>([]);
 const { treeHeight } = useTreeHeight(treeAreaRef, {
-  extraOffset: YTREE_SEARCH_HEIGHT,
+  extraOffset: KTREE_SEARCH_HEIGHT,
 });
 
 /** 生成当前节点的非危险操作。 */
@@ -115,7 +115,7 @@ const handleTreeAction = ({ key, node }: { key: string; node: TreeNode }) => {
 </template>
 ```
 
-`Popconfirm` 从 `ant-design-vue` 导入，`KButton` 从 `@keel-ui/components` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
+`Popconfirm` 从 `ant-design-vue` 导入，`KButton` 从 `@keel-ui/core` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
 
 ## 交付检查清单
 

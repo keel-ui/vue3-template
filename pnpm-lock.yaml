@@ -199,8 +199,8 @@ importers:
         specifier: ^19.8.1
         version: 19.8.1
       '@keel-ui/skills-cli':
-        specifier: ^3.0.0
-        version: 3.0.0
+        specifier: ^3.1.0
+        version: 3.1.0
       '@types/node':
         specifier: ^20.10.0
         version: 20.19.43
@@ -284,8 +284,8 @@ importers:
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/components':
-        specifier: ^3.0.0
-        version: 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+        specifier: ^3.1.0
+        version: 3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/hooks':
         specifier: ^3.0.0
         version: 3.0.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
@@ -741,30 +741,30 @@ packages:
     peerDependencies:
       jsep: ^0.4.0||^1.0.0
 
-  '@keel-ui/components@3.0.0':
-    resolution: {integrity: sha512-71FIpI1MsmFmbgTkfXqJ1yFOCcqO8h/0F7OiG1apzs4czeIyZCcf2SGlD/ieYjJI2hop6R6ADkz0RH+Hgpnngg==, tarball: https://npm.pkg.github.com/download/@keel-ui/components/3.0.0/509f6dabf50121ec1c4e5454a812140e9c59e95a}
+  '@keel-ui/components@3.1.0':
+    resolution: {integrity: sha512-mci9AlR5pJzDzDzTbYe0dWrtIYOmYgIwPKC97cVjXZy85amJVlrXTk3K5AS+kryd6LU2OWJivxxpecPgH2TC3A==, tarball: https://npm.pkg.github.com/download/@keel-ui/components/3.1.0/3091d5046651671ac635c26ff6a78d666a8249ac}
     peerDependencies:
       ant-design-vue: ^4.0.7
       dayjs: '>=1.11.0'
       vue: '>=3.3.0'
 
-  '@keel-ui/core@3.0.0':
-    resolution: {integrity: sha512-AiUKsRSkI/qQUFmaOY2o59s+a7o7zPxeCZEzuSDZ2ifBv8HMGylrmflYMnfKg+8I+rooz89NG10AVqxk/A+cFQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/core/3.0.0/4fa9c97aee8b2be8aa9aff6b7cabf27739f88c3e}
+  '@keel-ui/core@3.1.0':
+    resolution: {integrity: sha512-wfbpGlMIR29vFvT3iZzh4Naf3a10Bh3gex1nL9PtARjV5ySyQHWf3Hd/pOvCqTq7LEd9rUOZChzcdWyi0O8EsA==, tarball: https://npm.pkg.github.com/download/@keel-ui/core/3.1.0/d9cd6ead88d072a575178eab16aec456350052d5}
     peerDependencies:
       ant-design-vue: ^4.0.7
       dayjs: '>=1.11.0'
       vue: '>=3.3.0'
 
-  '@keel-ui/form-core@1.0.0':
-    resolution: {integrity: sha512-KVa5mr7EQQI35wE308FJX3g2EiTGlRrq0y+w2o3gZvS+z0YGkVw1GG1pD82SmgQY03HpJcPrHRQ5nac8kIBDgA==, tarball: https://npm.pkg.github.com/download/@keel-ui/form-core/1.0.0/697e5e6d8434f1ce7715be3dd2dedb705d9ebf83}
+  '@keel-ui/form-core@1.0.1':
+    resolution: {integrity: sha512-lXVruf7spVnGh0MI5+iy47Y2nwyOh4HtBoMlentoB3fHWmtY/DGM2GHMcohO0gy9s0NOfcCUFCVzPl+CgEKrrA==, tarball: https://npm.pkg.github.com/download/@keel-ui/form-core/1.0.1/56a608b6e02ff21d3599da1da87e57b595c88f31}
 
-  '@keel-ui/form-vue@1.0.0':
-    resolution: {integrity: sha512-cOpzYbrB+u0GP/Tg4wilwzDo6EPlAGTanlmM2Qjuc8m0Chy7KqH+/ZhLQyrKyf2vfuIig5Gnn0mFgMqTh3CHVw==, tarball: https://npm.pkg.github.com/download/@keel-ui/form-vue/1.0.0/20a9fad8446604548399e5f1a3096b5255864b8a}
+  '@keel-ui/form-vue@1.0.1':
+    resolution: {integrity: sha512-Sigkrc2BemXP5oqRLnY/M3LyPzF6zGCnxTmIxBJydjsRpc+DQWTkq92lGGx5Da0b1K5zxnP7sTQNp4wfNuJpEg==, tarball: https://npm.pkg.github.com/download/@keel-ui/form-vue/1.0.1/93f4f811860aa2679d53c0a7a9ebad619195d90f}
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@keel-ui/formily@3.0.0':
-    resolution: {integrity: sha512-xBqcZLVrM1VWa1jx3cZojrSAEKssB5V5pbSFbcmKysMPiNDULK2nwOET0bR7Qm0VGViuePsdAlLk1n+VYfwaRQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/formily/3.0.0/4077ce52accf82f424f3d6dae88d2d2e2521f1d0}
+  '@keel-ui/formily@3.1.0':
+    resolution: {integrity: sha512-dL5WX5xq1Ns6gRb4JsZxOMAkfhPfMsaK8nepGHlA4or7xyrMFWygb+nXOOp3ND3/rw876JyyCLJuUURSOaGmog==, tarball: https://npm.pkg.github.com/download/@keel-ui/formily/3.1.0/e82186360e5d355b7870f9f833a93af776521d08}
     peerDependencies:
       ant-design-vue: ^4.0.7
       dayjs: '>=1.11.0'
@@ -776,12 +776,18 @@ packages:
       vue: '>=3.3.0'
       vue-router: ^4.0.0
 
-  '@keel-ui/skills-cli@3.0.0':
-    resolution: {integrity: sha512-ugZPyjgvOGgLlyOePKF0O/WP/+tEv72JMrovXhlkmdjlM1R9x4nhueNJtvtznkMD3E9bpD5kGqP2rzskB6d2HA==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.0.0/58f39f187b92ae5554877e9613058bcd4e0a4b51}
+  '@keel-ui/hooks@3.1.0':
+    resolution: {integrity: sha512-WyedQhw+sMn42jolDSkAKrUZsQXf9emMOA1Y2QHcio8qx5hX85kkqzO4BXNM2lAflCfxdQHOT+TTvgcrGcwJDA==, tarball: https://npm.pkg.github.com/download/@keel-ui/hooks/3.1.0/00ca3d0205dcfc2e657d4f4dadefee37b59d5b0d}
+    peerDependencies:
+      vue: '>=3.3.0'
+      vue-router: ^4.0.0
+
+  '@keel-ui/skills-cli@3.1.0':
+    resolution: {integrity: sha512-DhnYKvVe1jqCmoukaQEJdH0cdj4XD6OvUhArGIXfoMnvbSMHpMWss+HWoMJq2knqbLjQ3C2iBh85h8HkrqjDHg==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.1.0/3b21bbd9ee8898b9da842b5120c3798e1a98af41}
     hasBin: true
 
-  '@keel-ui/table@3.0.0':
-    resolution: {integrity: sha512-lOo7gOLrhA00vOIt1ZaGgvqLgqTEcZ9wtPoaZ3Jd1Yjdku8UdgSpIWysRYfaMzT3hfNA4obGDcd1Xa3dwTe73w==, tarball: https://npm.pkg.github.com/download/@keel-ui/table/3.0.0/35aabb905e5cae84e1b7e60439bea866d7515d39}
+  '@keel-ui/table@3.0.1':
+    resolution: {integrity: sha512-LZ7+cvM+9rBZXu4V1DAOJTVgjxCInVmR9REP1IQLOo8tGp7TaFAxbkz+2QI+Nacqt6HwvavXZo+B0FGsXiLnsA==, tarball: https://npm.pkg.github.com/download/@keel-ui/table/3.0.1/03c54391c66382a2e6684b089021bd86160ec3f9}
     peerDependencies:
       ant-design-vue: ^4.0.7
       vue: '>=3.3.0'
@@ -4320,11 +4326,11 @@ snapshots:
     dependencies:
       jsep: 1.6.0
 
-  '@keel-ui/components@3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/components@3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
-      '@keel-ui/core': 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/formily': 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/table': 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/core': 3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/formily': 3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/table': 3.0.1(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       ant-design-vue: 4.2.6(vue@3.5.47(typescript@6.0.2))
       dayjs: 1.11.23
       vue: 3.5.47(typescript@6.0.2)
@@ -4332,10 +4338,10 @@ snapshots:
       - '@vue/composition-api'
       - vue-router
 
-  '@keel-ui/core@3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/core@3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
       '@ant-design/icons-vue': 7.0.1(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/hooks': 3.0.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/hooks': 3.1.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/tokens': 3.0.0
       '@keel-ui/utils': 3.0.0
       ant-design-vue: 4.2.6(vue@3.5.47(typescript@6.0.2))
@@ -4345,19 +4351,19 @@ snapshots:
       - '@vue/composition-api'
       - vue-router
 
-  '@keel-ui/form-core@1.0.0': {}
+  '@keel-ui/form-core@1.0.1': {}
 
-  '@keel-ui/form-vue@1.0.0(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/form-vue@1.0.1(vue@3.5.47(typescript@6.0.2))':
     dependencies:
-      '@keel-ui/form-core': 1.0.0
+      '@keel-ui/form-core': 1.0.1
       vue: 3.5.47(typescript@6.0.2)
 
-  '@keel-ui/formily@3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/formily@3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
       '@ant-design/icons-vue': 7.0.1(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/core': 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/form-core': 1.0.0
-      '@keel-ui/form-vue': 1.0.0(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/core': 3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/form-core': 1.0.1
+      '@keel-ui/form-vue': 1.0.1(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/tokens': 3.0.0
       ant-design-vue: 4.2.6(vue@3.5.47(typescript@6.0.2))
       dayjs: 1.11.23
@@ -4375,18 +4381,27 @@ snapshots:
     transitivePeerDependencies:
       - '@vue/composition-api'
 
-  '@keel-ui/skills-cli@3.0.0':
+  '@keel-ui/hooks@3.1.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+    dependencies:
+      '@vueuse/core': 10.11.1(vue@3.5.47(typescript@6.0.2))
+      screenfull: 6.0.2
+      vue: 3.5.47(typescript@6.0.2)
+      vue-router: 4.6.5(vue@3.5.47(typescript@6.0.2))
+    transitivePeerDependencies:
+      - '@vue/composition-api'
+
+  '@keel-ui/skills-cli@3.1.0':
     dependencies:
       chalk: 4.1.2
       commander: 11.1.0
       fs-extra: 11.4.1
       tar: 7.5.24
 
-  '@keel-ui/table@3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/table@3.0.1(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
       '@ant-design/icons-vue': 7.0.1(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/core': 3.0.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
-      '@keel-ui/hooks': 3.0.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/core': 3.1.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/hooks': 3.1.0(vue-router@4.6.5(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/tokens': 3.0.0
       '@keel-ui/utils': 3.0.0
       ant-design-vue: 4.2.6(vue@3.5.47(typescript@6.0.2))

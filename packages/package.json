@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@keel-ui/components": "^3.0.0",
+    "@keel-ui/components": "^3.1.0",
     "@keel-ui/hooks": "^3.0.0",
     "@keel-ui/tokens": "^3.0.0",
     "@keel-ui/utils": "^3.0.0",

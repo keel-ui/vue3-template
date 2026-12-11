@@ -40,14 +40,14 @@ description: 指导实现 Keel UI 标准列表与表格模块，覆盖 KTable/KE
 - 列定义、状态映射和筛选配置放入 `constant.ts`；超过 10 行的列不得内联在 `index.vue`。
 - **国际化与多语言适配规范**：
   - 在支持国际化的项目中，严禁在 `constant.ts`、模板或 Hook 中硬编码中文；
-  - 表格列定义采用 `createColumns(t)` 工厂函数，操作列采用 `createActionConfig(handlers, t)`，在 SFC 中通过 `computed` 响应式提供给 `KTable`；
+  - 表格列定义采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createRowActions(handlers, t): KTableActionConfig`，在 SFC 中通过 `computed` 响应式提供给 `KTable`；
   - 查询卡片中的查询与重置按钮必须绑定 `{{ $t('common.search') }}` 与 `{{ $t('common.reset') }}`；
   - 表格分页器必须声明 `showTotal: (total: number) => t('common.total', { total })`（或在 Hook/computed 中由当前语言派生），确保语言切换时中英文总数提示正常联动；
   - 表格工具栏主操作按钮必须通过 `{{ $t('common.create') }}`、`{{ $t('common.batchDelete') }}` 绑定多语言词条。
 - 长整型 ID 保持字符串透传，禁止 `Number()`/`parseInt()` 等会丢失精度的转换；页码、状态值等普通 number 按真实生成类型使用。
 - 可编辑表格、扩展属性、行内新增/删除行必须优先使用 `KEditTable`（禁止使用 `a-table` 手搓），并通过 MCP `get_component_docs({ name: 'KEditTable' })` 核对列配置与校验 API。
 - 自适应表格高度必须使用 `@keel-ui/hooks` 的 `useTableHeight(tableAreaRef, { withPagination, withToolbar })`，配合 `v-if="isReady"` 避免首帧闪动与双滚动条。
-- **消费契约核对**：优先从 `@keel-ui/components` 根入口具名导入 `KTable`/`KEditTable`；使用子路径或构建插件前先通过 MCP `get_consumption_contract` 核对目标安装版本，未知版本不得假设新能力可用。
+- **消费契约核对**：从 `@keel-ui/table` 具名导入 `KTable` / `KEditTable`。用 `resolve_keel_imports` 核对样式和依赖，再用 `validate_keel_code` 审计列表与表格配置。
 - 禁止使用 `if (res?.success)` 包裹成功逻辑，也禁止在 `else`/`catch` 重复调用 `message.error`；mutator 已对 `success === false` 提示并 reject。
 
 ## 标准代码骨架

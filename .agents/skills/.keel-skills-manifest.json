@@ -16,6 +16,9 @@
     "frontend-commit",
     "keel-dependency-doctor",
     "keel-ripple-checker",
-    "keel-scope-creep-detector"
+    "keel-scope-creep-detector",
+    "keel-heavy-extensions",
+    "keel-formily-kernel",
+    "keel-v3-migration"
   ]
 }

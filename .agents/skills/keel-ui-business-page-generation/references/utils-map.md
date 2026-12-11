@@ -1,51 +1,63 @@
-# Keel UI Utils 速查
+# Keel UI v3 工具函数
 
-业务页面生成时优先从 `@keel-ui/utils` 复用工具函数，避免重复实现。
+<!-- 由 Contract IR 自动生成。执行 pnpm generate:skill-contract 更新。 -->
 
-## 权限
+从 `@keel-ui/utils` 具名导入。更多参数结构用 `get_component_schema` 查询。
 
-- `getAuthBtns(): AuthBtn[]`：读取当前按钮权限列表。
-- `hasAuth(code?: string): boolean`：判断权限码是否可用。
-- `getBtnInfo(code?: string): AuthBtn | null`：获取权限按钮信息。
-- `clearAuthInfo(): void`：清理权限信息。
+## auth
 
-## 复制
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `createStorageAuthProvider` | `(options?: StorageAuthProviderOptions): AuthProvider` | 创建带内存缓存与跨标签页 `storage` 事件自动失效的默认权限提供者。 相比每次渲染重复 `JSON.parse(localStorage)`，缓存未变更时仅执行 O(1) Map 查找。 | `hasPermission`、`getAuthBtns`、`getBtnInfo`、`clearAuthInfo` |
+| `setAuthProvider` | `(provider: AuthProvider): void` | 注入全局声明式权限提供者，替换默认的 localStorage 读取实现。 | — |
+| `getAuthProvider` | `(): AuthProvider` | 获取当前生效的权限提供者实例。 | `hasPermission`、`getAuthBtns`、`getBtnInfo`、`clearAuthInfo` |
+| `resetAuthProvider` | `(options?: StorageAuthProviderOptions): void` | 重置为默认的带缓存 localStorage 权限提供者。 | — |
+| `getAuthBtns` | `(): AuthBtn[]` | 读取当前权限按钮列表（委托给活跃 AuthProvider）。 | — |
+| `hasAuth` | `(code?: string): boolean` | 判断指定权限码是否放行（委托给活跃 AuthProvider；空权限码默认放行）。 | — |
+| `getBtnInfo` | `(code?: string): AuthBtn &#124; null` | 根据权限码读取按钮元数据（委托给活跃 AuthProvider）。 | `btnCode`、`btnName` |
+| `clearAuthInfo` | `(): void` | 清除本地认证相关信息（委托给活跃 AuthProvider）。 | — |
 
-```ts
-const ok = await copyToClipboard(text);
-```
+## clipboard
 
-- `copyToClipboard(text): Promise<boolean>`：复制文本到剪贴板。
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `copyToClipboard` | `(text: string): Promise<boolean>` | 复制文本到剪贴板（兼容非安全上下文） | — |
 
-## 下载
+## download
 
-- `downloadFileStream(stream, fileName)`：下载 Blob/二进制流。
-- `getFileNameFromContentDisposition(contentDisposition?)`：从响应头解析 `filename*` 或 `filename`。
-- `handleBlobResponse(data, headers)`：处理 Blob 下载响应并根据 `Content-Disposition` 自动命名；第三个参数已弃用。
-- `downloadFileFromUrl(url, fileName?)`：按 URL 触发下载。
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `downloadFileStream` | `(stream: BlobPart, fileName: string): void` | — | — |
+| `getFileNameFromContentDisposition` | `(contentDisposition?: string): string &#124; null` | — | — |
+| `handleBlobResponse` | `(data: BlobPart, headers: Record<string, string>, _hasUtf8Encoding?: boolean): void` | — | — |
+| `downloadFileFromUrl` | `(url: string, fileName?: string): void` | — | — |
 
-接口导出下载必须读取 `../../file-export-download/SKILL.md`，优先调用 `handleBlobResponse(res.data, res.headers)`，禁止在业务层重复解析文件名和创建下载链接。
+## format
 
-当前微应用模板会统一解析 HTTP 4xx/5xx 的 Blob JSON 错误，但不会自动检测 HTTP 200 Blob 内的 `success === false`；发现后者时先修正后端状态码或 mutator，不在页面 Hook 重复解析与提示。
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `formatMoney` | `(amount: number &#124; string, precision?: number, separator?: string): string` | — | — |
+| `formatDate` | `(date: Date &#124; string &#124; number, format?: string): string` | — | — |
+| `formatFileSize` | `(bytes: number, precision?: number): string` | — | — |
+| `formatDateRelative` | `(date: Date &#124; string &#124; number): string` | — | — |
 
-## 格式化
+## storage
 
-- `formatMoney(amount, precision?, separator?)`：金额格式化。
-- `formatDate(date, format?)`：日期格式化，默认 `YYYY-MM-DD HH:mm:ss`。
-- `formatFileSize(bytes, precision?)`：文件大小格式化。
-- `formatDateRelative(date)`：相对时间格式化。
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `localStorage` | `{ set(key: string, value: any): void; get<T = any>(key: string, defaultValue?: T): T &#124; null; remove(key: string): void; clear(): void; }` | 持久化存储操作。 | — |
+| `sessionStorage` | `{ set(key: string, value: any): void; get<T = any>(key: string, defaultValue?: T): T &#124; null; remove(key: string): void; clear(): void; }` | 当前标签页的会话存储操作。 | — |
 
-## 存储
+## url
 
-- `localStorage`：封装本地存储读写。
-- `sessionStorage`：封装会话存储读写。
+| 导出符号 | 签名或类型 | 说明 | 返回字段 |
+| --- | --- | --- | --- |
+| `getUrlData` | `(url?: string, excludeKeys?: string[]): Record<string, string>` | — | — |
 
-## 主题
+- `KeelThemeOptions` 已废弃，迁移到 `@keel-ui/tokens`。
 
-- `applyKeelTheme(options)`：应用 Keel 主题变量。
-- `lightenColor(hex, factor?)`：颜色变亮。
-- `darkenColor(hex, factor?)`：颜色变暗。
+- `lightenColor` 已废弃，迁移到 `@keel-ui/tokens`。
 
-## URL
+- `darkenColor` 已废弃，迁移到 `@keel-ui/tokens`。
 
-- `getUrlData(url?, excludeKeys?)`：解析 URL 查询参数。
+- `applyKeelTheme` 已废弃，迁移到 `@keel-ui/tokens`。
