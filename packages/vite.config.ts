@@ -41,6 +41,48 @@ export default defineConfig(({ mode, command }) => {
         logger: true,
         watchFiles: true,
       }),
+      // 本地开发独立运行时，提供真实 Set-Cookie 响应以支持 HttpOnly 会话 Cookie 同步与清除
+      {
+        name: 'dev-auth-sync',
+        apply: 'serve' as const,
+        configureServer(server: any) {
+          server.middlewares.use((req: any, res: any, next: any) => {
+            if (req.url === '/__dev_auth/set-cookie' && req.method === 'POST') {
+              let body = '';
+              req.on('data', (chunk: any) => {
+                body += chunk;
+              });
+              req.on('end', () => {
+                try {
+                  const data = JSON.parse(body || '{}');
+                  const cookie = (data.cookie || '').trim();
+                  if (cookie) {
+                    const cookieHeaders = cookie
+                      .split(';')
+                      .map((c: string) => c.trim())
+                      .filter(Boolean)
+                      .map((c: string) => `${c}; Path=/; SameSite=Lax`);
+                    res.setHeader('Set-Cookie', cookieHeaders);
+                  } else {
+                    res.setHeader('Set-Cookie', [
+                      'SESSION=; Path=/; Max-Age=0',
+                      'satoken=; Path=/; Max-Age=0',
+                      'JSESSIONID=; Path=/; Max-Age=0',
+                    ]);
+                  }
+                  res.writeHead(200, { 'Content-Type': 'application/json' });
+                  res.end(JSON.stringify({ success: true, message: 'Cookie updated successfully' }));
+                } catch (err: any) {
+                  res.writeHead(500, { 'Content-Type': 'application/json' });
+                  res.end(JSON.stringify({ success: false, error: err?.message }));
+                }
+              });
+              return;
+            }
+            next();
+          });
+        },
+      },
       // 本地开发独立运行时，访问根路径或 /login 自动重定向至完整微应用 base
       {
         name: 'dev-root-redirect',

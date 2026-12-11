@@ -1,6 +1,7 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import axios from 'axios';
 import { message } from 'ant-design-vue';
 import { applyDevCookie, clearDevCookie, setAuthMode, type AuthMode } from '@/utils/auth';
 
@@ -26,6 +27,11 @@ export function useDevAuth() {
     { label: t('login.tabToken'), value: 'local_token' },
   ]);
 
+  /** 通过本地 Vite 中间件下发 Set-Cookie 响应头，支持同步与清除 HttpOnly 会话 Cookie */
+  const syncDevServerCookie = (cookie: string): void => {
+    void axios.post('/__dev_auth/set-cookie', { cookie }, { timeout: 3000 }).catch(err => err);
+  };
+
   onMounted(() => {
     const storedMode = localStorage.getItem('auth_mode');
     const storedCookie = localStorage.getItem('bff_cookie');
@@ -42,9 +48,10 @@ export function useDevAuth() {
       activeMode.value = 'bff';
     }
 
-    // 若当前为 BFF 模式且已有缓存 Cookie，自适应写入本地 localhost 域
+    // 若当前为 BFF 模式且已有缓存 Cookie，自适应写入本地 localhost 域并同步 Set-Cookie
     if (activeMode.value === 'bff' && cookieInput.value) {
       applyDevCookie(cookieInput.value);
+      syncDevServerCookie(cookieInput.value);
     }
   });
 
@@ -62,6 +69,8 @@ export function useDevAuth() {
         localStorage.setItem('bff_cookie', cookie);
         localStorage.removeItem('access_token');
         setAuthMode('bff');
+
+        syncDevServerCookie(cookie);
 
         message.success(t('login.cookieSaveSuccess'));
         setTimeout(() => router.push('/'), 500);
@@ -84,6 +93,8 @@ export function useDevAuth() {
         clearDevCookie();
         setAuthMode('local_token');
 
+        syncDevServerCookie('');
+
         message.success(t('login.saveSuccess'));
         setTimeout(() => router.push('/'), 500);
       } catch {
@@ -99,6 +110,7 @@ export function useDevAuth() {
       clearDevCookie();
       localStorage.removeItem('bff_cookie');
       cookieInput.value = '';
+      syncDevServerCookie('');
       message.info(t('login.cookieClearedInfo'));
     } else {
       localStorage.removeItem('access_token');
