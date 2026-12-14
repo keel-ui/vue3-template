@@ -6,6 +6,7 @@
 # AI Assistant: When a user request matches a skill, you MUST read the corresponding SKILL.md file.
 
 - keel-ui-business-page-generation: .agents/skills/keel-ui-business-page-generation/SKILL.md
+- keel-spec-ui: .agents/skills/keel-spec-ui/SKILL.md
 - page-list-module: .agents/skills/page-list-module/SKILL.md
 - page-form-module: .agents/skills/page-form-module/SKILL.md
 - ktree-usage: .agents/skills/ktree-usage/SKILL.md

@@ -35,7 +35,7 @@ description: 指导实现 Keel UI 标准列表与表格模块，覆盖 KTable/KE
 - 远程分页必须配置 `pageable`、`pagination.remote = true`、`v-model:pagination` 和 `@page-change`；事件参数固定为 `{ current, pageSize }`，禁止读取 `currentPage`。
 - 禁止臆造 `request`/`search-params` 等 Prop，也禁止把实例 `refresh()` 当成远程重新查询；该方法只调用 vxe `updateData()` 刷新当前表格数据，远程查询/重置/刷新必须调用业务 Hook。
 - 查询区使用纵向 `search-content`：`KFormily` 仅渲染字段，查询/重置按钮在外部 `.xxx__search-actions` 独占下一行并右对齐。
-- 新增、导入、批量操作等主操作直接放入 `#toolbar-right` 插槽即可自动渲染；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**。
+- 新增、导入、批量操作等主操作直接放入 `#toolbar-right` 插槽即可自动渲染；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**（开启后组件库会自动处理右侧按钮与列设置图标之间的间距，无需业务侧手写 `margin-right`）。
 - 删除等危险操作默认使用 `actionConfig.buttons[].isConfirm` 按钮项气泡确认，禁止默认使用居中 `Modal.confirm`。
 - 列定义、状态映射和筛选配置放入 `constant.ts`；超过 10 行的列不得内联在 `index.vue`。
 - **国际化与多语言适配规范**：
@@ -133,7 +133,7 @@ export const useRuleList = () => {
 - [ ] 若包含批量操作，首列已配置 `type: 'checkbox'`，设置了 `:row-config="{ keyField: 'xxx', useKey: true }"`，批量按钮配置了 `:disabled="selectedRowKeys.length === 0"`，操作成功后已清空选中态。
 - [ ] 国际化多语言规范：在支持国际化的项目中，查询/重置按钮、表格列名、操作列标题、气泡确认、分页总数提示、工具栏主按钮均使用多语言词条，禁止硬编码中文。
 - [ ] 查询/重置会回到第一页，远程分页配置完整。
-- [ ] 主操作在 `#toolbar-right`，列设置已开启。
+- [ ] 主操作在 `#toolbar-right`；仅在业务明确需要列设置时才开启 `toolbar-config.custom`，未无端展示列设置图标。
 - [ ] 删除使用气泡确认，操作按钮的 loading/close 在成功与失败后都会恢复。
 - [ ] 长整型 ID 未转 number，普通 number 仍符合真实类型。
 - [ ] 没有 `if (res?.success)` 和重复错误 Toast。

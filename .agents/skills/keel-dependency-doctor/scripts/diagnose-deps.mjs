@@ -79,9 +79,9 @@ export function diagnosePackageManifest(pkg, requestedMode = 'auto', files = [])
   for (const [name, version] of Object.entries(allDeps)) {
     const retired = findRetiredEntry(name);
     if (!retired) continue;
-    const replacementPkg = retired.replacement && policy.versions[retired.replacement];
-    const fix = replacementPkg
-      ? `pnpm remove ${name} && pnpm add ${retired.replacement}@${replacementPkg}`
+    const replacementRange = retired.replacement && policy.packageRanges[retired.replacement];
+    const fix = replacementRange
+      ? `pnpm remove ${name} && pnpm add ${retired.replacement}@${replacementRange}`
       : `pnpm remove ${name}`;
     findings.push({
       level: 'error',
@@ -156,24 +156,22 @@ export function diagnosePackageManifest(pkg, requestedMode = 'auto', files = [])
     });
   }
 
-  const expected = new Set([policy.defaultImport, ...policy.domainPackages]);
-  const sourceVersion = policy.versions[policy.defaultImport];
-  const installedVersionMajor = Number(sourceVersion.split('.')[0]);
   for (const { name, range } of keelPackages) {
+    const expectedRange = policy.packageRanges[name];
     const major = /^[~^]?(\d+)\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.exec(range)?.[1];
-    if (!expected.has(name) || !major || Number(major) === installedVersionMajor) continue;
+    if (!expectedRange || !major || Number(major) === policy.compatibleMajor) continue;
     findings.push({
       level: 'warn',
       code: 'KEEL_VERSION_MISMATCH',
       pkg: name,
       version: range,
-      message: `当前领域包规格与 v${installedVersionMajor} 的安装契约不一致。迁移前请核对目标版本及锁文件。`,
-      fix: `pnpm add ${name}@${policy.versions[name]}`,
+      message: `当前领域包规格与 v${policy.compatibleMajor} 的安装契约不一致。迁移前请核对目标版本及锁文件。`,
+      fix: `pnpm add ${name}@${expectedRange}`,
       migration: `${policy.migrationCommand} --dry-run`,
     });
   }
 
-  const foundHeavy = [...Object.keys(policy.heavyPackages), ...HEAVY_RUNTIME_DEPS].filter(name => allDeps[name]);
+  const foundHeavy = [...policy.heavyPackages, ...HEAVY_RUNTIME_DEPS].filter(name => allDeps[name]);
   if (foundHeavy.length) {
     findings.push({
       level: 'info',
