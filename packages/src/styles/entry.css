@@ -1,0 +1,4 @@
+/* 按 reset、应用基础样式、语义变量、组件样式的顺序加载，勿在路由或 main.ts 重复导入。 */
+@import './index.less';
+@import '@keel-ui/tokens/tokens.css';
+@import '@keel-ui/components/style.css';

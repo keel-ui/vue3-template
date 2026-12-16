@@ -23,7 +23,7 @@ const { t, te } = useI18n();
 const resolveMenuPath = (path: string, parentPath = '') => {
   if (path.startsWith('/')) return path;
   const normalizedParent = parentPath.endsWith('/') ? parentPath.slice(0, -1) : parentPath;
-  return `${normalizedParent}/${path}` || '/';
+  return `${normalizedParent}/${path}`;
 };
 
 /**
@@ -51,15 +51,15 @@ const transformRoutesToItems = (routes: RouteRecordRaw[], parentPath = ''): Item
     )
     .map(route => {
       const fullPath = resolveMenuPath(route.path, parentPath);
-      const hasChildren = route.children && route.children.length > 0;
-      const children = hasChildren ? transformRoutesToItems(route.children!, fullPath) : undefined;
+      const children = route.children?.length ? transformRoutesToItems(route.children, fullPath) : undefined;
 
       const key = (route.name as string) || route.path;
       const displayTitle = resolveRouteTitle(route);
 
-      const label = hasChildren || !route.path ? displayTitle : h(RouterLink, { to: fullPath }, () => displayTitle);
+      const label = children || !route.path ? displayTitle : h(RouterLink, { to: fullPath }, () => displayTitle);
 
-      const icon = route.meta?.icon ? () => h(route.meta!.icon as any) : undefined;
+      const routeIcon = route.meta?.icon;
+      const icon = routeIcon ? () => h(routeIcon as any) : undefined;
 
       return {
         key,

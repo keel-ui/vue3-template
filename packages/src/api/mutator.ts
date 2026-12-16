@@ -1,6 +1,6 @@
 import { t } from '@/locales';
 import { getLocaleHeaders } from '@/locales/protocol';
-import axios, { type AxiosRequestConfig } from 'axios'
+import axios, { type AxiosRequestConfig, type AxiosResponseHeaders } from 'axios'
 import JSONbig from 'json-bigint'
 import { handleErrorResponse } from '@/utils'
 import { getAuthMode, getAccessToken } from '@/utils/auth'
@@ -153,6 +153,9 @@ axiosInstance.interceptors.response.use(
   }
 )
 
+/** 二进制下载由响应拦截器保留文件名等响应头，普通接口仍直接返回响应体。 */
+type MutatorResult<T> = T extends Blob ? { data: T; headers: AxiosResponseHeaders } : T;
+
 /**
  * Orval 的 customInstance 函数
  * @description 用于 Orval 生成的 API 客户端调用
@@ -160,7 +163,7 @@ axiosInstance.interceptors.response.use(
 export const customInstance = <T = any>(
   config: CustomRequestConfig,
   options?: CustomRequestConfig,
-): Promise<T> => {
+): Promise<MutatorResult<T>> => {
   const mergedConfig: CustomRequestConfig = {
     ...config,
     ...options,
@@ -177,7 +180,7 @@ export const customInstance = <T = any>(
     delete mergedConfig.params;
   }
 
-  return axiosInstance(mergedConfig) as unknown as Promise<T>;
+  return axiosInstance(mergedConfig) as unknown as Promise<MutatorResult<T>>;
 };
 
 // 默认导出

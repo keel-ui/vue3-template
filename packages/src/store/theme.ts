@@ -137,13 +137,15 @@ export const useThemeStore = defineStore('theme', () => {
     algorithm: algorithms.value,
   }));
 
+  let root = document.documentElement;
+  const getPopupContainer = () => (root === document.documentElement ? document.body : root);
   const syncCssVariables = () => {
-    const root = document.documentElement;
-
     // 统一注入 keel & 兼容变量
     const keelPalette = applyKeelTheme({
       primary: primaryColor.value,
       mirrorToLegacy: true,
+      target: root,
+      dark: isDarkMode.value,
     });
 
     // vxe 默认 light 主题会把主色回落到 #409eff，需要在运行时桥接到当前主题色。
@@ -159,7 +161,8 @@ export const useThemeStore = defineStore('theme', () => {
     root.style.setProperty('--border-color-split', isDarkMode.value ? '#303030' : '#f0f0f0');
   };
 
-  const init = (incoming?: MicroAppThemeConfigDto) => {
+  const init = (incoming?: MicroAppThemeConfigDto, target = document.documentElement) => {
+    root = target;
     // 尝试从 localStorage 恢复主题配置
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -230,7 +233,8 @@ export const useThemeStore = defineStore('theme', () => {
 
   // 监听主题变化，同步CSS变量和持久化
   watch([primaryColor, isDarkMode, isCompactMode], () => {
-    persist();
+    // 门户下发的主题只作用于本次挂载，避免覆盖独立应用在同源下的偏好。
+    if (root === document.documentElement) persist();
     syncCssVariables();
   });
 
@@ -244,6 +248,7 @@ export const useThemeStore = defineStore('theme', () => {
     themeConfig,
     algorithms,
     // actions
+    getPopupContainer,
     init,
     applyFromMain,
     setPrimaryColor,

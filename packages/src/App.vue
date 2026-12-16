@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { currentAppLocale } from '@/locales/protocol';
-import routes from './router';
+import { routes } from './router';
 import { useQiankun } from './hooks/useQiankun';
 import { useRouteMenu } from './hooks/useRouteMenu';
 import { usePageKeepAliveMax } from './hooks/usePageKeepAliveMax';
@@ -30,7 +30,7 @@ const themeConfig = computed(() => themeStore.themeConfig);
 </script>
 
 <template>
-  <ConfigProvider :theme="themeConfig" :locale="antdAppLocale">
+  <ConfigProvider :get-popup-container="themeStore.getPopupContainer" :theme="themeConfig" :locale="antdAppLocale">
     <div class="micro-app" :lang="currentAppLocale">
       <!-- 独立运行或本地开发模式 -->
       <MainLayout v-if="showLayout" :routes="routes" :selected-keys="selectedKeys" />

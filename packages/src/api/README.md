@@ -1,152 +1,85 @@
-# API 模块化架构说明
+# 微应用 API 接入
 
-## 📁 目录结构
+## 更新接口
 
-```
-packages/src/api/
-├── generated/                 # 自动生成的API文件
-│   ├── microapp/             # 微应用相关API
-│   │   ├── index.ts          # 微应用API主文件
-│   │   └── schemas/          # 微应用类型定义
-│   ├── weiwai/              # 委外相关API
-│   │   ├── index.ts          # 委外API主文件
-│   │   └── schemas/          # 委外类型定义
-│   └── common/              # 通用API（如有）
-├── modules/                 # 业务模块封装
-│   ├── call.ts           # 数据质量业务API
-│   ├── lineage.ts           # 数据血缘业务API
-│   └── outsourced.ts        # 委外业务API
-├── mutator.ts              # Axios实例配置
-├── index.ts                # 统一导出入口
-└── README.md               # 本文件
-```
-
-## 🚀 使用方法
-
-### 1. 推荐使用方式（具名 API 函数，tree-shaking 友好）
-
-```typescript
-import { pageQaDataSrcManagers, addQaDataSrcManager } from '@/api';
-import type { QaDataSrcManagerPage } from '@/api/generated/quality/schemas';
-
-const query: QaDataSrcManagerPage = { pageIndex: 1, pageSize: 20 };
-const page = await pageQaDataSrcManagers(query);
-await addQaDataSrcManager({ /* ... */ });
-```
-
-生成命令：`pnpm generate:api`（Orval → schema 清理 → **api-flatten-exports** → prettier）。
-
-### 2. 兼容方式（不推荐新代码使用）
-
-```typescript
-import { getApi } from '@/api';
-
-// getApi 仅返回已提升的具名函数引用，不再重复创建闭包
-const api = getApi();
-const page = await api.pageQaDataSrcManagers({ pageIndex: 1, pageSize: 20 });
-```
-
-### 3. 类型安全
-
-```typescript
-import type { QualityApiInterface, LineageApiInterface, OutsourcedApiInterface } from '@/api';
-
-// 所有API都有完整的TypeScript类型支持
-```
-
-## 🛠 开发流程
-
-### 1. API更新流程
+在仓库根目录用后端交付的契约替换 `openapi/openapi.json`，再执行以下命令。
 
 ```bash
-# 1. 同步API文档
-pnpm sync:api
-
-# 2. 生成API代码
-pnpm gen:api
-
-# 3. 更新业务模块（如果需要）
-# 编辑 modules/ 目录下的文件
+pnpm generate:api
+pnpm type-check
+node --test scripts/api-contract.test.mjs
 ```
 
-### 2. 配置管理
+模板锁定 Orval 8.53.0。`generate:api` 使用根目录的 `orval.config.ts` 读取本地契约，依次执行 Orval、`scripts/api-schema-cleanup.cjs` 和 `pnpm format:generated`。它不会同步远端文档。生成后检查以下文件的差异，避免直接编辑生成物。
 
-- **API端点配置**: `scripts/sync-openapi.js` 中的 `API_ENDPOINTS`
-- **代码生成配置**: `orval.config.ts`
-- **业务模块配置**: `modules/` 目录下的各个文件
+| 文件                                          | 用途                                               |
+| --------------------------------------------- | -------------------------------------------------- |
+| `scripts/api-transformer.cjs`                 | 在生成前移除空表单请求体、处理大小写冲突的操作名   |
+| `packages/src/api/generated/quality/index.ts` | 接口函数、结果类型与兼容工厂                       |
+| `packages/src/api/generated/quality/schemas/` | 请求与响应 DTO                                     |
+| `packages/src/api/index.ts`                   | 将生成入口的导出转给 `@/api`                       |
+| `packages/src/api/mutator.ts`                 | Axios 实例、请求选项、鉴权、语言、长整数和响应处理 |
 
-## 📋 配置说明
+`quality` 是当前配置的输出目录。接入新契约后，方法名和参数顺序以本次生成结果为准。优先给每个操作提供唯一的 `operationId`，避开兼容工厂名 `getApiApi`。
 
-### API端点配置
+## 使用生成方法
 
-```javascript
-// scripts/sync-openapi.js
-const API_ENDPOINTS = {
-  microapp: {
-    url: 'http://example.com/microapp-api',
-    output: 'openapi/microapp.json',
-    description: '微应用 API',
-  },
-  weiwai: {
-    url: 'http://example.com/weiwai-api',
-    output: 'openapi/weiwai.json',
-    description: '委外 API',
-  },
-};
+模板自带的质量规则示例导出 `pageQualityRule`、`detailQualityRule`、`addQualityRule`、`updateQualityRule` 和 `deleteQualityRule`。新代码直接具名导入，DTO 从生成的 `schemas` 入口导入。
+
+```ts
+import { detailQualityRule, pageQualityRule } from '@/api';
+import type { QualityRulePage } from '@/api/generated/quality/schemas';
+
+async function loadRules(query: QualityRulePage, signal: AbortSignal) {
+  const page = await pageQualityRule(query, { signal });
+  const rows = page.data ?? [];
+  const id = rows[0]?.id;
+  const detail =
+    id === undefined ? undefined : await detailQualityRule(id, { signal });
+  return { rows, total: page.totalCount ?? 0, first: detail?.data };
+}
 ```
 
-### Orval代码生成配置
+Orval 使用 `axios-functions` 客户端生成具名函数。配置中的 `footer` 根据最终操作名补充 `getApiApi()`，旧代码可在模块顶层解构一次。每次调用工厂都会创建一个对象，其中的函数与具名导出指向同一引用。
 
-```typescript
-// orval.config.ts
-export default defineConfig({
-  microapp: {
-    input: { target: './openapi/microapp.json' },
-    output: {
-      target: './packages/src/api/generated/microapp/index.ts',
-      schemas: './packages/src/api/generated/microapp/schemas',
-    },
-  },
-  weiwai: {
-    input: { target: './openapi/weiwai.json' },
-    output: {
-      target: './packages/src/api/generated/weiwai/index.ts',
-      schemas: './packages/src/api/generated/weiwai/schemas',
-    },
-  },
-});
+## 请求与错误
+
+- 生成方法将最后一个可选参数交给 `customInstance`。在这里传入 `signal`、`headers` 等选项，和请求体、路径参数分开。请求头会合并，其他同名选项会覆盖生成配置。当前封装会把 DELETE 请求的 `params` 移入请求体。
+- JSON 成功响应直接返回响应体，保留后端定义的 `data`、`totalCount` 等字段。普通 JSON 对象中显式的 `success === false` 会触发业务错误并拒绝 Promise。业务代码在 `await` 成功后处理结果，在 `finally` 恢复加载状态。
+- 全局处理器负责提示业务、HTTP 和网络错误。仅在业务自行接管提示时传入 `skipBusinessError: true`（仅业务错误）或 `skipErrorHandler: true`（全部错误）。这两项不会把失败请求变为成功。
+- 对 JSON 字符串响应，`json-bigint` 将长整数保留为字符串。雪花 ID 在 OpenAPI 中声明为 `type: string`，从响应到路由、请求体保持原值。不要经过 `Number()`、`parseInt()` 或一元加号。分页数值仍按生成类型处理。
+
+## 二进制下载
+
+模板自带质量规则契约没有下载接口。下面的 `readAttachment` 来自契约测试的临时样例，实际项目请替换成生成的导出。后端成功响应使用文件媒体类型和 `format: binary`，例如以下 OpenAPI 片段。
+
+```yaml
+responses:
+  '200':
+    description: 文件
+    content:
+      application/octet-stream:
+        schema:
+          type: string
+          format: binary
 ```
 
-## ✅ 优势
+核对生成方法中已有 `responseType: 'blob'` 和 `customInstance<Blob>`。当前封装返回 `{ data, headers }`，将文件和响应头一起交给 Keel 下载工具。
 
-1. **模块化分离**: 不同业务的API分开管理，避免单个巨大文件
-2. **类型安全**: 完整的TypeScript类型支持
-3. **语义化**: 业务模块提供更友好的方法名
-4. **可维护性**: 清晰的目录结构和职责分离
-5. **向后兼容**: 保留了对现有代码的兼容
+```ts
+import { handleBlobResponse } from '@keel-ui/utils';
+import { readAttachment } from '@/api';
 
-## 🔄 迁移指南
-
-### 从旧版本迁移
-
-```typescript
-// 旧方式
-import { qualityApi } from '@/api';
-qualityApi.getIssueList();
-
-// 新方式（推荐）
-import { qualityApi } from '@/api';
-qualityApi.getIssueList();
-
-// 或者使用原始API
-import { get } from '@/api/generated/microapp';
-const api = get();
-api.getApiQualityIssueList();
+async function saveAttachment(id: string, signal: AbortSignal) {
+  const file = await readAttachment(id, { signal });
+  handleBlobResponse(file.data, file.headers);
+}
 ```
 
-## 🚨 注意事项
+如果生成配置缺少二进制标识，优先修正 OpenAPI 并重新生成。临时在最后一个参数传 `{ responseType: 'blob' }` 仅改变运行时请求，仍需核对返回类型。避免依赖 URL 中的 `download`、`downLoad` 或 `export` 触发兼容逻辑。
 
-1. **不要手动编辑** `generated/` 目录下的文件，它们会被自动覆盖
-2. **业务逻辑** 应该放在 `modules/` 目录下
-3. **API更新** 后需要检查并更新对应的业务模块
-4. **类型导入** 优先使用模块化的类型定义
+跨域下载时服务端需通过 `Access-Control-Expose-Headers` 暴露 `Content-Disposition`，供工具解析文件名。HTTP 失败时全局处理器可从 Blob 中提取 JSON 错误信息。HTTP 200 返回的 Blob 不会经过 JSON 业务错误判断，服务端应以失败状态码返回下载错误。
+
+## 测试边界
+
+`node --test scripts/api-contract.test.mjs` 在临时目录用合成契约执行项目配置，通过 TypeScript 编译调用示例，再用内存 Axios 适配器验证导出、长 ID、请求体、请求选项、错误传播和 Blob 响应。测试不读写业务契约和真实生成目录，也不调用后端。实际项目的接口变更仍需执行生成、类型检查和业务联调。

@@ -1,5 +1,5 @@
 /** 全局主题默认值只由入口加载一次。 */
-:root {
+:where(html[data-keel-standalone], .subApp[data-keel-scope]) {
   // 主题色彩
   --primary-color-rgb: 51, 113, 255;
   --primary-color: #3371ff;
