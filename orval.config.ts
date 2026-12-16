@@ -21,7 +21,28 @@ export default defineConfig({
             // 以 Orval 最终方法名生成旧工厂，避免每次调用创建所有请求函数。
             const names = context.operationNames;
             if (names.includes('getApiApi')) throw new Error('operationId 与兼容工厂 getApiApi 冲突');
-            const types = axios.footer?.(context) ?? '';
+            // 避免 operationId 生成的 <Op>Result 类型与后端同名 Schema（如 PageResult）在同文件冲突。
+            const usedTypeNames = new Set(
+              (context.operations ?? []).flatMap((op) =>
+                op.imports.map((item) => item.alias ?? item.name)
+              )
+            );
+            const rawTypes = axios.footer?.(context) ?? '';
+            const types = rawTypes.replace(
+              /^export type (\w+)\s*=/gm,
+              (match, typeName: string) => {
+                let resolvedName = typeName;
+                if (usedTypeNames.has(resolvedName)) {
+                  resolvedName = `${typeName}Return`;
+                  let index = 2;
+                  while (usedTypeNames.has(resolvedName)) {
+                    resolvedName = `${typeName}Return${index++}`;
+                  }
+                }
+                usedTypeNames.add(resolvedName);
+                return resolvedName === typeName ? match : `export type ${resolvedName} =`;
+              }
+            );
             return types + '\nexport const getApiApi = () => ({ ' + names.join(', ') + ' });\n';
           },
         };

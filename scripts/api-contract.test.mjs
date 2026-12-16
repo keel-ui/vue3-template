@@ -91,7 +91,7 @@ const fixture = {
 };
 
 /** 临时工作区复用模板的配置、转换器、出口和拦截器，不读取或覆盖业务 OpenAPI 与生成目录。 */
-async function generate(root) {
+async function generate(root, spec = fixture) {
   for (const file of [
     'orval.config.ts',
     'scripts/api-transformer.cjs',
@@ -105,7 +105,7 @@ async function generate(root) {
     await symlink(join(repo, path), join(root, path), 'junction');
   }
   await mkdir(join(root, 'openapi'));
-  await writeFile(join(root, 'openapi/openapi.json'), JSON.stringify(fixture));
+  await writeFile(join(root, 'openapi/openapi.json'), JSON.stringify(spec));
   execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('orval/bin/orval'))], { cwd: root });
   execFileSync(process.execPath, [join(repo, 'scripts/api-schema-cleanup.cjs')], { cwd: root });
   // 隔离浏览器 UI、登录及语言上下文，使用真实 Axios 和 json-bigint。
@@ -267,4 +267,129 @@ test('Orval 生成客户端与实际 customInstance 的消费契约', async t =>
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('api-transformer 兼容后端插件缺失路径参数、重复参数与 path 级 $ref 参数', async t => {
+  const requireRoot = createRequire(import.meta.url);
+  const transform = requireRoot('./api-transformer.cjs');
+  const defectiveSpec = {
+    openapi: '3.0.1',
+    info: { title: 'Defective', version: '1' },
+    paths: {
+      '/transfer-sources/{sourceId}/upload': {
+        post: {
+          operationId: 'uploadSourceFiles',
+          parameters: [],
+          requestBody: {
+            content: {
+              'multipart/form-data': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    sourceId: { type: 'string', description: '来源主键' },
+                    file: { type: 'string', format: 'binary' },
+                  },
+                },
+              },
+            },
+          },
+          responses: ok,
+        },
+      },
+      '/tasks/{taskCode}/items/{itemId}': {
+        parameters: [{ $ref: '#/components/parameters/TaskCodeParam' }],
+        get: {
+          operationId: 'readTaskItem',
+          parameters: [
+            { name: 'itemId', in: 'path', schema: { type: 'string' } },
+            { name: 'verbose', in: 'query', schema: { type: 'boolean' } },
+            { name: 'verbose', in: 'query', schema: { type: 'boolean' } },
+          ],
+          responses: ok,
+        },
+      },
+      '/items/page': {
+        get: {
+          operationId: 'page',
+          responses: {
+            200: {
+              description: 'OK',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/PageResult' } } },
+            },
+          },
+        },
+      },
+    },
+    components: {
+      parameters: {
+        TaskCodeParam: {
+          name: 'taskCode',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+        },
+      },
+      schemas: {
+        ...fixture.components.schemas,
+        PageResult: { type: 'object', properties: { total: { type: 'number' } } },
+      },
+    },
+  };
+
+  await t.test('直接转换结果正确补全路径参数、强制 required 并去重', () => {
+    const transformed = transform(structuredClone(defectiveSpec));
+    const uploadParams = transformed.paths['/transfer-sources/{sourceId}/upload'].post.parameters;
+    assert.deepEqual(uploadParams, [
+      {
+        name: 'sourceId',
+        in: 'path',
+        required: true,
+        schema: { type: 'string' },
+        description: '来源主键',
+      },
+    ]);
+
+    const taskPathItem = transformed.paths['/tasks/{taskCode}/items/{itemId}'];
+    assert.equal(taskPathItem.parameters.length, 1);
+    const readParams = taskPathItem.get.parameters;
+    assert.deepEqual(readParams, [
+      { name: 'itemId', in: 'path', required: true, schema: { type: 'string' } },
+      { name: 'verbose', in: 'query', schema: { type: 'boolean' } },
+    ]);
+  });
+
+  await t.test('经 Orval 8 校验并生成无类型冲突的客户端代码', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'keel-api-defect-'));
+    try {
+      await generate(root, defectiveSpec);
+      const generatedPath = join(root, 'packages/src/api/generated/quality/index.ts');
+      const generated = await readFile(generatedPath, 'utf8');
+      assert.match(generated, /export const uploadSourceFiles = \(\s*sourceId:\s*string/);
+      assert.match(generated, /export const readTaskItem = \(\s*taskCode:\s*string,\s*itemId:\s*string/);
+      assert.match(generated, /export type PageResultReturn = NonNullable<Awaited<ReturnType<typeof page>>>;?/);
+      const program = ts.createProgram([generatedPath], {
+        strict: true,
+        skipLibCheck: true,
+        noEmit: true,
+        target: ts.ScriptTarget.ESNext,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        paths: { '@/*': [join(root, 'packages/src/context.ts')] },
+        types: ['node'],
+        typeRoots: [join(root, 'node_modules/@types')],
+      });
+      const diagnostics = ts.getPreEmitDiagnostics(program);
+      assert.equal(
+        diagnostics.length,
+        0,
+        ts.formatDiagnostics(diagnostics, {
+          getCurrentDirectory: () => root,
+          getCanonicalFileName: name => name,
+          getNewLine: () => '\n',
+        })
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 });
