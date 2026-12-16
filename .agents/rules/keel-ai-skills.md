@@ -5,7 +5,7 @@ trigger: always_on
 # Keel UI v3 业务开发规则
 
 - 先查 `get_codegen_rules` 与 `resolve_keel_imports`，按当前项目版本确认具名导入、样式和 peer。配置前查 `get_component_schema`，复杂交互查 `get_demo`。离线用生成参考、llms-full.txt 或当前安装包的 exports。
-- Keel v3 默认采用「1 + 4」。日常 13 个轻量组件及其类型统一从 `@keel-ui/components` 具名导入，精细按需时可选领域包。Monaco、ECharts、Sheet、Office Preview 分别独立安装，用 `defineAsyncComponent` 懒加载。迁移场景加载 `keel-v3-migration`。
+- Keel v3 默认采用「1 + 3」。日常 13 个轻量组件及其类型统一从 `@keel-ui/components` 具名导入，精细按需时可选领域包。Monaco、ECharts、Office Preview 分别独立安装，用 `defineAsyncComponent` 懒加载。迁移场景加载 `keel-v3-migration`。
 - 使用 `--keel-*` 语义 Token 与 `color-mix()` 派生透明态。金额、主键、雪花 ID 按字符串透传。
 - SFC 按 script setup、template、scoped style 排列。业务 Less 从 scoped style 块引入，页面入口保持组合视图职责。
 - 交付前逐文件跑 `validate_keel_code`。新增或修改 Schema 时用 `verify_formily_schema` 核验相关场景。最终依据项目门禁和真实浏览器验收。

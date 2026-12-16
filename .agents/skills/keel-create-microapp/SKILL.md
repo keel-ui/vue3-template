@@ -1,6 +1,6 @@
 ---
 name: keel-create-microapp
-description: 初始化或新建 Keel 微应用子工程的官方脚手架统一入口，在线环境优先通过 CLI（npx @keel-ui/create）快速生成微应用骨架，脱机离线、网络受限、无外网访问或无 npm 连通性时直接执行本地内置脚本 scripts/create.mjs 搭建 qiankun 子应用；已有工程开发业务页面请用 keel-ui-business-page-generation。
+description: 初始化或新建 Keel 微应用子工程的官方脚手架统一入口，支持固定模板版本生成，在线环境优先通过 CLI（npx @keel-ui/create）快速生成微应用骨架，脱机离线、网络受限、无外网访问或无 npm 连通性时直接执行本地内置脚本 scripts/create.mjs 搭建 qiankun 子应用；已有工程开发业务页面请用 keel-ui-business-page-generation。
 ---
 
 # 创建 Keel 微应用工程
@@ -31,11 +31,12 @@ description: 初始化或新建 Keel 微应用子工程的官方脚手架统一�
 - 优先推荐调用 CLI 方式：`npx @keel-ui/create --yes --json`；在完全离线或无 npm 环境下回退使用内置脚本 `node .agents/skills/keel-create-microapp/scripts/create.mjs`。
 - 真正拉取模板前必须先使用相同参数追加 `--dry-run`，确认参数、缓存边界和最终路径。
 - 模板缓存必须位于系统临时目录且名称以 `keel-frontend-template` 开头；脚本不得对任意用户目录执行 `reset --hard` 或 `clean -fd`。
-- 默认模板为 GitHub 私有仓库 `https://github.com/keel-ui/vue3-template.git`（分支 `main`），需确保本机已有对应 Git 凭据与访问权限，非交互模式不会挂起询问 git 凭据；用户需要其他模板时用 `--template-url` 或环境变量 `KEEL_FRONTEND_TEMPLATE_URL` 覆盖，不得自行猜测替代地址。
+- 默认模板为 GitHub 私有仓库 `https://github.com/keel-ui/vue3-template.git`，官方 `main` 分支默认固定到当前 CLI 验收的完整提交。需确保本机已有对应 Git 凭据与访问权限，非交互模式不会挂起询问 git 凭据；用户需要其他模板时用 `--template-url` 或环境变量 `KEEL_FRONTEND_TEMPLATE_URL` 覆盖，不得自行猜测替代地址。
 - 可选参数默认值：`port` 默认从 8081 起向上探测首个空闲端口；`activeRule` 默认由 `appName` 推导小驼峰（驼峰不合法时退回短横线，如 `app-1 → /app-1`、`crm2 → /crm-2`）；`apiBase` 默认为 `/api${activeRule}`；`proxyTarget` 优先级为 `--proxy-target` > `KEEL_PROXY_TARGET` 环境变量 > 常量预设。
 - CLI 的 `--json` 输出中 stdout 只有一行 JSON，日志在 stderr；解析结果时只读 stdout。拼错的参数（如 `--dryrun`）会直接退出码 2，不要靠猜测重试。
-- 生成后默认会自动将 `@keel-ui/*` 依赖对齐至 registry 最新版本并处理 `pnpm-lock.yaml` 锁定；如需严格保留模板原写死版本可传入 `--no-sync-deps`。
-- 生成后会自动同步最新官方 AI Skills（`npx -y @keel-ui/skills-cli@latest sync`），无需询问用户；同步失败只告警，不要因此重试创建。仅在无法联网时传 `--no-skills` 跳过。
+- 默认沿用模板内的 `pnpm-lock.yaml` 和已提交的 AI Skills。创建前确认 `--dry-run --json` 给出的 `resolved.templateCommit`。自定义源或分支可以用 `--template-commit <40位提交SHA>` 固定版本。
+- 需要可复现的创建计划时，CLI 用 `--plan-out plan.json` 保存固定模板与配置，用 `--apply plan.json --dry-run` 复查，最后执行 `--apply plan.json`。计划不能混入追新选项。
+- 用户明确要求试新时，分别使用 `--latest-template` 跟随分支、`--sync-deps` 检查同主版本 Keel 依赖升级或 `--skills` 联网同步最新 Skills。升级失败先检查返回的 warnings、锁文件和已生成路径，避免重复创建。
 - 没有用户明确授权时，不得擅自执行安装依赖、初始化 git、启动服务、创建远程仓库或推送代码。
 
 ## 标准代码骨架
@@ -56,13 +57,14 @@ npx @keel-ui/create "<appName>" \
 
 ### 离线后备脚本调用方式
 
-当无法访问 npm 或需直接执行源码时，使用内置包装脚本：
+使用内置包装脚本。完全离线时 `--offline` 需要已有对应提交的模板缓存，不能与 `--openapi-url` 一起使用。使用本地 Git 地址首次创建可去掉 `--offline`。
 
 ```bash
 node .agents/skills/keel-create-microapp/scripts/create.mjs \
   --name "<appName>" \
   --name-zh "<appNameZh>" \
-  --target-dir "<targetDir>"
+  --target-dir "<targetDir>" \
+  --offline
 ```
 
 ## 交付检查清单
@@ -71,6 +73,7 @@ node .agents/skills/keel-create-microapp/scripts/create.mjs \
 - [ ] 目标项目原先不存在，未覆盖用户文件。
 - [ ] 模板缓存路径通过安全校验，已有缓存的 remote 与请求模板一致。
 - [ ] 脚手架进程退出码为 0，生成目录与 `package.json` / `micro-config.json` 存在。
+- [ ] 核对生成的 `.keel-template.json` 中的模板提交、锁文件摘要与 Skills 版本，官方稳定模板应保留原锁文件。
 - [ ] 中文名、描述、激活路由（符合驼峰规范）、端口、API Base 和代理配置正确。
 - [ ] 未擅自执行安装、启动、推送或 CI 操作。
 

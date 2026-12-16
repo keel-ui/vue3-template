@@ -1,308 +1,114 @@
 # vue3-template
 
-基于 Vue3 + TypeScript + Qiankun + Keel UI 的现代化企业级前端微应用脚手架模版
+Vue 3 微应用模板，同一份源码可接入 qiankun 门户或独立部署。应用使用 Keel UI v3、Pinia、Vue Router 和 Orval。生产构建使用 Vite 8.4.2，TypeScript 6 覆盖业务代码和 Vite 配置，默认兼容目标为 Chrome 90。若已确认终端范围，可在两种生产模式中使用 `VITE_BROWSER_TARGET=baseline-widely-available`。
 
-## 项目特性
+浏览器测试与预算检查共用默认路由。只有默认入口仍是 `src/views/Demo/index.vue` 时才检查示例表格和表单。替换为业务页面后，测试继续检查挂载、主题、语言和路由同步。需要鉴权或调用后端时，用 `BROWSER_TEST_PATH=/login pnpm test:browser` 选择无需真实接口的本地页面，测试不会访问业务服务。
 
-- 🚀 **Vue 3** - 使用最新的 Vue 3 Composition API
-- 🔥 **TypeScript** - 完整的 TypeScript 严格类型支持
-- 🎯 **Qiankun** - 微前端架构，既可作为子应用集成，亦支持独立运行
-- ⚡ **Vite** - 极速的现代前端构建工具
-- 🎨 **Keel UI + Ant Design Vue** - 金融企业级 UI 组件库与开箱即用规范
-- 🔧 **ESLint + Prettier** - 严格架构硬拦截规范与代码格式化
-- 📱 **响应式与主题 Token** - 动态 Token 换肤与高密度业务支持
-- 🌐 **API 自动生成** - 基于 OpenAPI 规范与 Orval 自动生成类型安全客户端
-- 🔄 **性能与大数守护** - Chrome 90 兼容基线、长整型精度与首屏账单管控
+## 运行模板
 
-## 项目结构
+使用 `.node-version` 或 `.nvmrc` 指定的 Node 24.24.0，包管理器按根目录 `package.json` 的 `packageManager` 固定为 pnpm 12.28.0。安装前确认本机有 GitHub Packages 上 `@keel-ui` 私有包的读取权限。只在用户环境或 CI 的凭据管理中配置认证。
 
-```
-vue3-template/
-├── openapi/                          # OpenAPI 规范文件（如: openapi.yaml）
-├── packages/                         # 微应用源代码
-│   ├── src/                          # 源代码目录
-│   │   ├── api/                      # API 相关
-│   │   │   ├── generated/            # 自动生成的 API 客户端（由 Orval 生成）
-│   │   │   └── mutator.ts            # 自定义请求封装（如 axios 实例）
-│   │   ├── components/               # 全局通用组件
-│   │   │   └── ...                   # 如 Button, Modal 等
-│   │   ├── views/                    # 页面视图目录
-│   │   │   └── Remediation/          # Remediation 模块（页面示例）
-│   │   │       ├── index.vue                     # 页面入口组件
-│   │   │       ├── type.ts                       # 类型定义（DTO、Form、Table 等）
-│   │   │       ├── constant.ts                   # 模块常量（状态码、标签、枚举等）
-│   │   │       ├── hooks/                        # 业务专属 Hooks
-│   │   │       │   ├── useRemediationList.ts     # 列表逻辑
-│   │   │       │   └── useRemediationForm.ts     # 表单逻辑
-│   │   │       ├── utils/                        # 模块私有业务工具函数（可选）
-│   │   │       │   └── formatter.ts              # 格式化工具
-│   │   │       ├── components/                   # 模块私有组件（不跨模块复用）
-│   │   │       │   ├── RemediationTable.vue      # 整改列表组件
-│   │   │       │   └── RemediationModal.vue      # 整改弹窗组件
-│   │   │       └── assets/                       # 模块专属静态资源（可选）
-│   │   │           └── images/                   # 图片资源
-│   │   │               └── placeholder.png
-│   │   ├── router/                   # 路由配置
-│   │   │   └── index.ts
-│   │   ├── store/                    # 状态管理（Pinia/Vuex）
-│   │   │   └── modules/
-│   │   ├── styles/                   # 全局样式
-│   │   │   ├── vars.scss
-│   │   │   └── reset.css
-│   │   ├── types/                    # 全局类型定义
-│   │   │   └── index.ts
-│   │   ├── App.vue                   # 根组件
-│   │   └── main.ts                   # 应用入口
-│   ├── mock/                         # Mock 数据（开发环境使用）
-│   ├── package.json                  # 微应用依赖配置
-│   ├── vite.config.ts                # Vite 构建配置
-│   └── tsconfig.json                 # TypeScript 配置
-├── scripts/                          # 自定义脚本
-│   ├── sync-openapi.js               # 同步 OpenAPI 并生成 API 客户端
-│   └── micro-manager.js              # 微前端管理脚本
-├── orval.micro.config.ts             # Orval 配置：用于生成 api/generated/
-├── micro-config.json                 # 微应用注册配置（给主应用读取）
-└── package.json                      # 根项目依赖（lerna/pnpm workspace 管理）
-```
-
-## 快速开始
-
-### 环境要求
-
-- Node.js >= 18.0.0
-- pnpm >= 8.0.0
-
-### 安装依赖
-
-```bash
-# 安装 pnpm（如果还没有安装）
-npm install -g pnpm
-
-# 安装项目依赖
-pnpm install
-```
-
-### 开发模式
-
-```bash
-# 启动微应用开发服务器
+```sh
+node -v
+pnpm -v
+pnpm install --frozen-lockfile
 pnpm dev
-
-# 或使用管理脚本启动
-node scripts/micro-manager.js dev
 ```
 
-### 构建项目
+用浏览器访问 [本地微应用](http://localhost:8081/subApp/dataSource/)。模板默认路由为 `/table`，示例位于 `packages/src/views/Demo/`。新建项目使用生成时指定的端口和激活路径。
 
-```bash
-# qiankun微应用方式构建
-pnpm build
+## 从模板生成新项目
 
-# CI 全量校验并构建（先执行 verify 全量门禁再构建）
-pnpm build:ci
+使用 `@keel-ui/create` 时先核对所装 CLI 的 `--help` 和目标模板版本。若要直接验证当前检出的模板，可在模板根目录执行以下命令，目标目录应尚未存在。
 
-# 微应用单独构建访问（用于独立部署而非微前端集成）
-pnpm build:standalone
+```sh
+node scripts/create-microapp.mjs \
+  --name quality-app \
+  --target-dir ../ \
+  --port 8082 \
+  --active-rule /subApp/quality-app \
+  --api-base /api/quality-app \
+  --skip-skills
 
-# 或使用管理脚本构建
-node scripts/micro-manager.js build
+cd ../quality-app
+pnpm install --frozen-lockfile
+pnpm check:agents
+pnpm check:skills
+pnpm dev
 ```
 
-> **提示**：在 `yuyan-app` 部署中心，部署目标的构建命令请填 `pnpm build`；`pnpm build:ci` 用于 CI 和本地。部署服务器上全量 ESLint 运行约 5 分钟后会被系统强制终止（原因未查明），因此部署不要用 `build:ci`。
+模板脚本保留根目录锁文件。默认沿用模板里的 Skills。传入 `--skills` 可从私有源同步最新规则，`--skip-skills` 优先沿用模板副本。如需主动刷新 Keel 依赖，先核对模板脚本的 `--latest-deps` 选项，再检查依赖清单和锁文件差异。脚手架专用脚本会从生成项目移除。
 
-### 预览构建结果
+## 开发约定
 
-```bash
-# 预览构建后的应用
-pnpm preview
-
-# 或使用管理脚本预览
-node scripts/micro-manager.js preview
-```
-
-### 代码检查和格式化
-
-```bash
-# 运行 ESLint 检查（带本地缓存）
-pnpm lint
-
-# 自动修复 ESLint 问题（带本地缓存）
-pnpm lint:fix
-
-# TypeScript 类型检查
-pnpm type-check
-
-# 全量质量门禁（开启循环依赖检查 + 格式检查 + 类型检查）
-pnpm verify
-```
-
-### API 同步和生成
-
-```bash
-# 同步后端 OpenAPI 规范
-pnpm sync:api
-
-# 生成 API 客户端代码
-pnpm generate:api
-```
-
-## 应用访问
-
-- **微应用**: http://localhost:8081
-
-## 技术栈
-
-### 前端框架
-
-- Vue 3 - 渐进式 JavaScript 框架
-- TypeScript - JavaScript 的超集
-- Vite - 下一代前端构建工具
-
-### 微前端
-
-- Qiankun - 基于 single-spa 的微前端实现库
-- vite-plugin-qiankun - Vite 的 Qiankun 插件
-
-### UI 组件库
-
-- Ant Design Vue - 企业级 UI 设计语言和组件库
-- Less - CSS 预处理器
-
-### 状态管理
-
-- Pinia - Vue 的状态管理库
-
-### 路由
-
-- Vue Router - Vue.js 官方路由管理器
-
-### HTTP 客户端
-
-- Axios - 基于 Promise 的 HTTP 库
-- vue-hooks-plus - Vue 3 的 React hooks 风格工具库
-
-### 开发工具
-
-- ESLint - 代码质量检查工具
-- Prettier - 代码格式化工具
-- TypeScript - 静态类型检查
-- Orval - OpenAPI 客户端生成器
-
-### 包管理
-
-- pnpm - 快速、节省磁盘空间的包管理器
-- pnpm workspace - Monorepo 工作区管理
-
-## 开发指南
-
-### 集成到主应用
-
-1. 在主应用中注册该微应用
-2. 配置微应用的路由规则
-3. 确保共享依赖的一致性
-4. 设置正确的 publicPath 和 entry
-
-### 环境变量配置
-
-在 `packages/` 目录下创建 `.env` 文件：
-
-```bash
-# .env.development
-VITE_API_BASE_URL = http://localhost:8081
-VITE_APP_TITLE = 数据中台微应用 - 开发环境
-
-# .env.production
-VITE_API_BASE_URL = ''
-VITE_APP_TITLE=数据中台微应用 - 生产环境
-```
-
-### API 接口开发
-
-1. 配置后端 OpenAPI 规范 URL (在 `scripts/sync-openapi.js` 中)
-2. 运行 `pnpm generate:api` 同步并生成客户端代码
-3. 在组件中使用生成的 API 函数
-
-```typescript
-// 示例：使用生成的 API
-// 方式1: 使用已实例化的API（推荐）
-import { microappApi } from '@/api';
-const response = await microappApi.getApiQualityIssueList({ page: 1, size: 10 });
-
-// 方式2: 使用语义化的API（推荐）
-import { qualityApi } from '@/api';
-const issues = await qualityApi.getIssueList({ page: 1, size: 10 });
-
-// 方式3: 使用工厂函数
-import { getMicroappApi } from '@/api';
-const api = getMicroappApi();
-const data = await api().getApiQualityIssueList(params);
-```
-
-### API后期文件太大 > 300KB后 优化方案
-
-```typescript
-// 拆分 OpenAPI 文件
-node scripts/split-openapi.js split
-
-// 生成对应的 orval 配置
-node scripts/split-openapi.js config
-
-// 一键完成拆分和配置
-node scripts/split-openapi.js all
-```
-
-## 部署
-
-### 构建生产版本
-
-```bash
-# 本地生产构建
-pnpm build
-
-# CI 构建（推荐：包含全量 Lint 循环依赖检查、格式与类型校验）
-pnpm build:ci
-```
-
-> **提示**：在 `yuyan-app` 部署中心，部署目标的构建命令请填 `pnpm build`；`pnpm build:ci` 用于 CI 和本地。部署服务器上全量 ESLint 运行约 5 分钟后会被系统强制终止（原因未查明），因此部署不要用 `build:ci`。
-
-### 部署到服务器
-
-构建完成后，将 `packages/dist` 目录部署到对应的服务器路径。
-
-## 贡献指南
-
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 打开 Pull Request
-
-## 许可证
-
-本项目基于 MIT 许可证开源 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
-## 联系方式
-
-如有问题或建议，请提交 Issue 或联系项目维护者。
-
-## 从模板创建微应用 (`scripts/create-microapp.mjs`)
-
-推荐日常使用 [`@keel-ui/create`](https://github.com/keel-ui/keel-ui)（`npm create keel-app@latest`）。CLI 会从本仓库拉取模板并调用本脚本；也会把 skills 同步与结尾提示统一放在 CLI 侧处理。
-
-直接在本仓库运行脚本时，常用参数见 `node scripts/create-microapp.mjs --help`。与 CLI 配合时额外支持：
-
-| 参数 | 说明 |
+| 工作 | 入口与约定 |
 | --- | --- |
-| `--skip-skills` | 不在模板内同步 skills（由 `@keel-ui/create` 在生成后统一同步最新版） |
-| `--no-summary` | 不打印 `Created microapp` / `Next steps`（由 CLI 输出「后续快速开始」） |
+| 路由与页面 | 在 `packages/src/router/index.ts` 用动态导入声明路由。`views/<模块>/index.vue` 只组合 Hooks 和模板，控制在 150 行内。配置放 `constant.ts`，类型放 `types.ts`，样式在 scoped Less 块引入 `style.less`。 |
+| 轻量组件 | Keel v3 采用「1 + 3」。默认从 `@keel-ui/components` 具名导入 13 个轻量组件中需要的组件和类型。表格用 `KTable`，表单用 `KFormily` 和 JSON Schema。 |
+| 重型扩展 | `@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview` 各自独立安装，按功能使用 `defineAsyncComponent` 懒加载，避免在启动阶段挂载。 |
+| 样式与主题 | `packages/src/styles/entry.css` 是全局样式入口，由 HTML 加载一次。`packages/src/store/theme.ts` 处理主题变量，页面复用语义 Token。 |
+| 门户集成 | `packages/src/runtime/lifecycle.ts` 负责挂载、更新和卸载，`runtime/router.ts` 负责路由基路径。宿主传参类型见 `packages/src/types/microAppBridge.ts`。 |
 
-CLI 调用时会固定传入上述两个参数，并设置环境变量 `KEEL_CREATE_DRIVER=cli`。不带这两个参数时，脚本行为与以前一致（模板内尝试同步 skills，并打印自己的下一步提示）。
+新增页面前核对已安装版本的公开导出和 Keel MCP 消费契约。开发规范见 [AGENTS.md](AGENTS.md)。`.agents/skills` 是同步产物，需更新时在根目录执行 `pnpm sync:skills` 并检查差异。
 
-## Keel UI 与 Skills 升级
+### 生成接口客户端
 
-- 模板已接入发布的 `@keel-ui/components@1.7.0` 同包 Vite 插件，业务继续根入口具名导入；普通、JSP、主题与独立构建共用版本检测适配器。
-- 根目录安装依赖后执行 `pnpm sync:skills`，使用 `@keel-ui/skills-cli@1.2.0` 从 `@keel-ui/skills@1.12.0` 同步默认业务技能。不要安装旧的 `@keel/skills-cli`：它读取内网旧 Skills 包，会按旧清单删除国际化等较新技能。
-- 同步后自动执行 `pnpm check:skills`，检查官方来源、关键技能、规则索引和 IDE 链接。技能路径索引写在 `.cursorrules`；`.agents/rules/keel-ai-skills.md` 是 sync 生成的常驻规则（由 `@keel-ui/skills` 的 `rules/core.md` 渲染，含 6 条 Hard Stops 摘要），需要纳入版本控制，不要删除或手改。`.agents/skills` 是发布包派生副本，不手工修改；提交钩子也不格式化这些副本。
-- MCP 需另行执行 `npx -y @keel-ui/mcp install`，与 skills sync 独立；详细代码生成规则可通过 MCP `get_codegen_rules` 获取。
-- 通过 `@keel-ui/create` 创建的项目会在 CLI 侧自动同步最新 Skills；直接运行本脚本时仍可在模板内同步（除非传入 `--skip-skills`）。
-- 本项目采用 pnpm workspace 管理，根目录与 `packages` 各有 `package.json`，由根目录 `pnpm-lock.yaml` 统一锁定；升级依赖后需在根目录执行 `pnpm install`。
+创建时可传入 `--openapi-url` 下载 OpenAPI 3 或 Swagger 2 的 JSON 契约。下载失败、响应无法解析或缺少 `paths` 对象时，脚本会在创建目录前停止。成功时会保存原文，仍须运行下方生成命令。
+
+已有项目用后端提供的契约更新 `openapi/openapi.json`，核对 `orval.config.ts` 的输出模块、命名和拦截器配置，然后执行以下命令。
+
+```sh
+pnpm generate:api
+pnpm type-check
+```
+
+Orval 8 使用 `axios-functions` 生成具名函数，并保留 `getApiApi()` 兼容入口。请以实际生成的导出为准。模板中的分页函数接收分页参数。
+
+```ts
+import { pageQualityRule } from '@/api'
+
+const page = await pageQualityRule({ pageIndex: 1, pageSize: 20 })
+```
+
+禁止手改 `packages/src/api/generated/`。`api/mutator.ts` 统一处理请求、业务错误和大数字，长整型主键按字符串传递。新增契约模块时同时检查 `packages/src/api/index.ts` 是否已导出。
+
+## 验证与构建
+
+从仓库根目录执行。日常检查使用只读的 `pnpm lint:check`，`pnpm lint` 和 `pnpm lint:fix` 会改写源文件。
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm check:agents`、`pnpm check:skills` | 检查规则、目录与 Skills 映射 |
+| `pnpm type-check`、`pnpm check:i18n` | 检查类型和国际化资源 |
+| `pnpm verify` | 开启循环依赖检查，依次执行 Lint、格式校验和类型检查 |
+| `pnpm test` | 路由桥接、架构、样式、预算、ESLint 与 Orval 契约测试 |
+| `pnpm test:browser` | 验证独立页面与模拟门户的生产产物，运行前用 `pnpm exec playwright install chromium` 安装浏览器 |
+| `pnpm build:ci` | 执行 `verify` 后构建微应用。雨燕部署目标使用 `pnpm build` |
+| `pnpm build`、`pnpm build:standalone` | 分别生成微应用、独立部署产物，含预压缩和默认页预算检查 |
+
+两种构建都会覆盖 `packages/dist/`，比较时请先保存各自的 `page-budget.json`。两种模式的默认页原始资源上限均为 4,000,000 字节。详见[性能验收](PERFORMANCE.md)和[兼容性设计](docs/architecture/performance-and-compatibility.md)。
+
+## 门户与独立部署
+
+下表使用模板默认值。新建项目以 `packages/.env.*` 和 `packages/vite.config.ts` 为准。`VITE_SUB_APP_NAME` 对应宿主注册名称，`VITE_ACTIVE_RULE` 对应浏览器路由前缀。
+
+| 场景 | 环境文件 | HTML 与静态资源根路径 | 浏览器页面示例 |
+| --- | --- | --- | --- |
+| 本地开发 | `.env.development` | `/subApp/dataSource/` | `/subApp/dataSource/table` |
+| 门户集成 | `.env.production` | `/dataSource/` | `/subApp/dataSource/table` |
+| 独立部署 | `.env.production.standalone` | `/` | `/table` |
+
+门户配置生产入口时使用资源根路径，门户自身负责激活路径的刷新回退。独立部署使用 History 路由，服务器需将页面深链接回退到 `/index.html`。两种产物均保留 qiankun 生命周期。`VITE_STANDALONE_LAYOUT` 控制脱离宿主运行时的导航布局。
+
+开发代理将 `VITE_API_BASE_URL` 前缀转发至 `VITE_PROXY_TARGET`。生产环境由网关配置接口转发、TLS 和必要的跨域规则。所有 `VITE_*` 均视为公开配置。
+
+### 可选的静态镜像
+
+使用 BuildKit，将 `PNPM_AUTH_FILE` 指向仓库外由凭据管理系统提供的 [pnpm 认证文件](https://pnpm.io/npmrc)，包含所需私有源的只读认证。通过 [BuildKit secret](https://docs.docker.com/build/building/secrets/) 仅在下载依赖时挂载。不要把凭据放在构建参数、环境文件或镜像层中。
+
+```sh
+docker build --secret id=pnpm_auth,src="$PNPM_AUTH_FILE" --build-arg BUILD_MODE=micro -t quality-app:micro .
+docker build --secret id=pnpm_auth,src="$PNPM_AUTH_FILE" --build-arg BUILD_MODE=standalone -t quality-app:standalone .
+```
+
+镜像用非 root Nginx 在容器内监听 `3100`，从构建后的启动样式 URL 读取实际部署前缀，支持字母、数字、下划线和连字符组成的多级目录。默认模式为 `micro`。网关需原样保留资源路径，并将 `/api/` 交给后端服务。镜像仅提供静态文件，支持 gzip 静态协商，未内置后端或 Brotli 服务模块。

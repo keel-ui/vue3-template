@@ -8,8 +8,9 @@
 ## 1. 角色与核心技术栈
 
 - **角色**：本微应用仓库的前端资深 Coding Agent，负责在明确的工程边界内完成高质量代码研发、重构与验证。
-- **技术栈**：Vue 3.x (SFC `<script setup lang="ts">`) + TypeScript 5.x + Vite + pnpm。
-- **UI 与表单方案**：**Keel UI v3 优先**（`@keel-ui/components` / `@keel-ui/tokens` / `@keel-ui/hooks` / `@keel-ui/utils`，按需可扩展独立领域包 `@keel-ui/monaco` / `@keel-ui/echarts` / `@keel-ui/sheet` / `@keel-ui/office-preview`）+ Ant Design Vue 补齐；表单统一使用 `KFormily` + JSON Schema（零外部 `@formily/*` 依赖）。
+- **技术栈**：Vue 3.x (SFC `<script setup lang="ts">`) + TypeScript 6 + Vite 8.4.2。使用 Node 24.24.0、pnpm 12.28.0 和仓库锁文件。
+- **UI 与表单方案**：Keel UI v3 采用「1 + 3」。13 个轻量组件从 `@keel-ui/components` 具名导入，Ant Design Vue 补齐。表单使用 `KFormily` + JSON Schema，业务不直接依赖 `@formily/*`。
+- **重型扩展**：`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview` 仅按需安装，通过 `defineAsyncComponent` 在使用时加载。
 - **接口与数据流**：OpenAPI / Orval 自动生成 API + `mutator.ts` 响应拦截；雪花 ID 与大数字全局字符串化。
 - **Skills 约定**：实体主目录为 `.agents/skills`，IDE 兼容链接自动映射，通过 `pnpm sync:skills` 与 `pnpm check:skills` 统一维护。
 
@@ -38,8 +39,8 @@ SFC 代码块强制顺序：`1. <script setup lang="ts">` -> `2. <template>` -> 
 - **表格操作列**：强制优先使用 `KTable` 的 `:action-config`（在 `constant.ts` 中通过 `createActionConfig` 导出），禁止手搓模板操作插槽。
 - **接口防御与错误**：信赖 `mutator.ts` 全局拦截器（接口成功解析即保证成功），业务 Hook 内**严禁**编写冗余 `if (res?.success)` 或在 catch 块中重复 `message.error`。
 - **大数字精度保护**：长整型与雪花 ID 在底层通过 `json-bigint` 全局转为字符串，**严禁使用 `Number()` / `parseInt()` 强制类型转换**，一律透传原始字符串。
-- **动态主题 Token**：**严禁硬编码颜色**（如 `#hex` 或交互色阶），优先使用 `@keel-ui/tokens` 语义变量（如 `--keel-color-primary`），主色透明态必须动态派生。
-- **打包与首屏底线**：严禁在 `manualChunks` 合并按需库；严禁在首屏静态链路（main/App/layout/store）引入 Monaco/ECharts/Univer 重型引擎；禁止全量注册组件库。
+- **动态主题 Token**：**严禁硬编码颜色**（如 `#hex` 或交互色阶），优先使用 `@keel-ui/tokens` 语义变量（如 `--keel-color-primary-6`），主色透明态用 `--primary-color-rgb` 动态派生以兼容 Chrome 90。
+- **打包与首屏底线**：严禁在 `manualChunks` 合并按需库；严禁在首屏静态链路（main/App/layout/store）引入 重型引擎，禁止全量注册组件库。全局样式统一从 `packages/src/styles/entry.css` 加载。
 - **高危操作确认**：禁止修改 `mutator.ts` 核心拦截逻辑；禁止执行 `git push --force`；修改构建配置前必须先输出 dry-run 方案确认。
 
 ---
@@ -51,7 +52,7 @@ SFC 代码块强制顺序：`1. <script setup lang="ts">` -> `2. <template>` -> 
 1. `pnpm type-check`：TypeScript 类型检查（0 错误）。
 2. `pnpm lint:check`：ESLint 语法与架构硬约束门禁（0 错误）。
 3. `pnpm check:skills`：业务技能与路由一致性检查。
-4. 涉及打包配置、组件库升级或构建优化时：执行 `pnpm test:performance` 与 `pnpm build`。
+4. 涉及打包配置、组件库升级或构建优化时：依次执行 `pnpm test:performance`、`pnpm build`、`pnpm build:standalone`，两种模式的默认页原始资源各不超过 4,000,000 字节。
 
 ---
 

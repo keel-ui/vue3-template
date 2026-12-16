@@ -57,7 +57,7 @@ node .agents/skills/keel-dependency-doctor/scripts/diagnose-deps.mjs --pkg ./pac
 
 - [ ] 已运行 `scripts/diagnose-deps.mjs` 输出完整分级体检清单。
 - [ ] 已对 `@keel-ui/components` 目标版本调用 `get_consumption_contract` 核对真实契约。
-- [ ] 已明确指出重型按需依赖（Monaco / ECharts / Univer）的首屏分包核验点。
+- [ ] 已明确指出重型按需依赖（Monaco / ECharts / Office Preview）的首屏分包核验点。
 - [ ] 未在用户确认前擅自升级依赖或改动锁文件。
 
 ## 失败兜底策略

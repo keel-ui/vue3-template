@@ -8,6 +8,7 @@
 | --- | --- | --- | --- |
 | `--keel-color-primary-5` | primary | `#5c8dff` | `#5c8dff` |
 | `--keel-color-primary-6` | primary | `#3371ff` | `#3371ff` |
+| `--keel-color-primary-rgb` | primary | `51 113 255` | `51 113 255` |
 | `--keel-color-primary-7` | primary | `#2558d9` | `#2558d9` |
 | `--keel-color-success-5` | success | `#4dc24d` | `#4dc24d` |
 | `--keel-color-success-6` | success | `#1db01d` | `#1db01d` |

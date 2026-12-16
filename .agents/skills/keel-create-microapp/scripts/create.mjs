@@ -48,7 +48,11 @@ const printUsage = () => {
   --description <描述>           项目描述文案
   --openapi-url <http(s)://url>  OpenAPI JSON 文档地址
   --target-dir <父目录>          项目生成父目录 (默认当前工作目录)
-  --no-skills                   跳过同步 AI Skills (默认生成后总是同步最新版，仅供无法联网的流水线使用)
+  --template-commit <sha>       固定模板提交（官方源默认固定验收版本）
+  --latest-template             显式使用分支最新提交
+  --sync-deps / --no-sync-deps  试用同主版本升级 / 保持模板锁文件（默认）
+  --skills / --no-skills        同步最新 AI Skills / 沿用模板内的 Skills（默认）
+  --offline                     只使用已有模板缓存
   --dry-run                     预检解析参数与路径，不写盘不联网`);
 };
 
@@ -101,6 +105,8 @@ const main = async () => {
     // eslint-disable-next-line no-console
     console.log('✅ 参数与路径校验通过，dry-run 模式未执行网络或写入操作。');
     // eslint-disable-next-line no-console
+    console.log(`- 模板提交: ${resolved.templateCommit || resolved.templateBranch}`);
+    // eslint-disable-next-line no-console
     console.log(`- 激活路由: ${resolved.activeRule} (来源: ${sources.activeRule})`);
     // eslint-disable-next-line no-console
     console.log(`- 开发端口: ${resolved.port} (来源: ${sources.port})`);
@@ -121,7 +127,6 @@ const main = async () => {
   const result = await generate(resolved, {
     // eslint-disable-next-line no-console
     onProgress: msg => console.log(msg),
-    syncSkills: args['no-skills'] !== true,
   });
 
   for (const warning of result.warnings || []) {
@@ -134,7 +139,7 @@ const main = async () => {
   // eslint-disable-next-line no-console
   console.log(`进入目录: cd "${targetPath}"`);
   // eslint-disable-next-line no-console
-  console.log('后续可按需执行: pnpm install 与 pnpm dev');
+  console.log('后续可按需执行: pnpm install --frozen-lockfile 与 pnpm dev');
 };
 
 main().catch(error => {

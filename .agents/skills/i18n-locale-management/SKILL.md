@@ -55,7 +55,7 @@ KConfigProvider 只提供组件词典；不替代 Ant Design Vue ConfigProvider�
 
 KFormily 自动切换内置校验词典并刷新已有错误，业务自定义校验应在执行时翻译。VXE 和 Formily 校验器是引擎单例，同一引擎不保证多种语言并存。微应用同步到统一门户语言。
 
-KSheet 核心支持三语原生切换，extraLocales 必须补齐使用的扩展插件词典。KMonaco 自有按钮三语，当前 Monaco ESM 内核菜单保持英文；旧 nls 参数已废弃。图表标题、系列名和业务数据由应用生成，引擎 locale 按 KEcharts 文档配置。KFilePreview 的标题、状态提示、按钮和 Excel 图表 / 图片占位文案三语切换（命名空间 filePreview）；docx/Excel 文件内容不翻译，Excel 工作表标签由第三方渲染。遇到未覆盖的引擎能力，明确限制和隔离/升级方案。
+KMonaco 自有按钮三语，当前 Monaco ESM 内核菜单保持英文；旧 nls 参数已废弃。图表标题、系列名和业务数据由应用生成，引擎 locale 按 KEcharts 文档配置。KFilePreview 的标题、状态提示、按钮和 Excel 图表 / 图片占位文案三语切换（命名空间 filePreview）；docx/Excel 文件内容不翻译，Excel 工作表标签由第三方渲染。遇到未覆盖的引擎能力，明确限制和隔离/升级方案。
 
 ## 标准代码骨架
 
@@ -109,7 +109,7 @@ axiosInstance.interceptors.request.use(config => {
 - 运行项目 check:i18n，检查键、占位符、调用、协商、禁用存储、乱序请求、失败重试和卸载取消。
 - 运行类型检查、组件回归及构建；模板还需微前端与独立模式验证。
 - 原浏览器验证简→繁→英→简；登录页保留输入；系统内确认取消不改状态、确认后重载保留 URL 和登录态；核对菜单/业务请求语言。热切换组件另验输入、校验、分页和 KeepAlive。
-- 使用真实 tarball 验证 locale 子路径的 Node exports、类型和浏览器构建；检查语言入口没有静态引入 Monaco/Univer/VXE/Formily。
+- 使用真实 tarball 验证 locale 子路径的 Node exports、类型和浏览器构建；检查语言入口没有静态引入 Monaco/VXE/Formily。
 - 文档 Demo 必须使用真实 API；更新 packages/skills 后同步文档及受控投影，运行 Skills、文档和 LLM 资料一致性检查。
 - 记录后端三语内容、第三方插件词典和本次未实测场景。静态缺键为零不代表所有动态键、硬编码文案或业务数据已覆盖。
 

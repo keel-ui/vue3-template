@@ -22,7 +22,7 @@ const PC_ONLY_DEPS = [
 ];
 
 /** 安装后需要留意首屏加载边界的第三方运行时。 */
-const HEAVY_RUNTIME_DEPS = ['monaco-editor', 'echarts', '@univerjs/presets', '@univerjs/core'];
+const HEAVY_RUNTIME_DEPS = ['monaco-editor', 'echarts'];
 
 function parseArgs(argv) {
   const opts = { pkgPath: path.resolve(process.cwd(), 'package.json'), mode: 'auto', json: false, files: [] };

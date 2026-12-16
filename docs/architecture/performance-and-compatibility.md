@@ -1,62 +1,28 @@
-# 微应用加载性能、首屏体积与兼容性架构指南
+# 启动性能与浏览器兼容设计
 
-本文档记录微应用模版的性能基线、首屏打包策略与低配浏览器（Chrome 90）兼容架构设计。
+## 构建目标
 
----
+微应用和独立部署共用 `packages/vite.config.ts`。默认将 JavaScript 和 CSS 的编译目标设为 `chrome90`。已确认终端范围的新项目可以选择 `VITE_BROWSER_TARGET=baseline-widely-available`。切换时需同时复测两种运行方式，仍有 Chrome 90 用户的项目保留默认值。
 
-## 1. 运行环境与目标基线
+编译目标只控制语法转换。`packages/src/polyfills/chrome90.ts` 在应用启动前按需补齐缺失的数组方法。新增浏览器 API 时要在目标终端验证。主色透明态可以用 `rgba(var(--primary-color-rgb), 0.1)` 派生，RGB 通道随主题更新，避免旧浏览器丢失交互色。
 
-- **目标硬件与浏览器**：云内低配机器（典型配置 8GB 内存）+ **Chrome 90**（云内环境不可自主升级）。
-- **性能痛点**：旧版 V8 引擎解析超大 JS 脚本耗时极长，首屏 JS 每增加 1MB 都会直接放大卡顿与白屏时长。历史上曾因配置不当导致首屏达到 10.5MB，经系统性重构后降至 1.5MB 左右。
-- **构建目标**：`vite.config*.ts` 统一以 `target: 'chrome90'` 构建，并通过 `src/polyfills/chrome90.ts` 定向补齐环境缺失方法。
+## 入口、路由与缓存
 
----
+- `main.ts` 连接 qiankun 生命周期。`runtime/lifecycle.ts` 先初始化语言，再加载 `App.vue` 和路由，按挂载周期创建 Router 与 Pinia，并在卸载时清理监听、状态和挂载实例。
+- 门户使用宿主提供的 `routerBase` 或 `VITE_ACTIVE_RULE`，独立部署使用根路径。`MainLayout.vue` 保持异步，门户模式复用宿主导航。`usePageKeepAliveMax` 统一约束页面缓存，低配设备和 Chrome 90 上限 2 页，常规设备上限 6 页。
+- 页面在路由声明处使用 `() => import(...)`。Vite 8 使用 Rolldown 按实际依赖图分包。禁止用 `manualChunks` 将多个按需库聚合，避免一个页面引入其他功能的实现。
+- Keel UI v3 采用「1 + 3」。日常从 `@keel-ui/components` 具名导入轻量组件，避免全量注册。Monaco、ECharts、Office Preview 分别按需安装独立包，并在功能显示时才挂载异步组件。避免在入口、布局、全局状态或默认页静态链中引入重型引擎。
 
-## 2. 核心打包与加载策略
+## 全局样式只加载一次
 
-### 2.1 精确按需引入 (On-Demand Imports)
+`packages/src/styles/entry.css` 依次引入 Ant Design Vue 重置样式、应用基础 Less、Keel Token、轻量组件样式。`packages/vite-plugins/qiankunCssReuse.ts` 在开发时将源码链接写入 HTML，生产时将该文件作为独立输入，向 HTML 注入带内容散列的样式链接。
 
-- **组件与依赖**：所有 UI 组件、业务组件、图标、工具函数与第三方库必须具名或按需引入。
-- **严禁全量注册**：禁止 `app.use(KeelUI)`、`app.use(Antd)` 或 `import * as UI from 'xxx'`。全量安装会导致 Tree-shaking 失效，将未使用的表格引擎、编辑器、图表等打进首屏 bundle。
-- **页面级按需加载**：页面通过路由懒加载（`() => import('@/views/Xxx/index.vue')`）；页面内部的静态组件导入属于页面级加载，不要求把每个微小组件单独拆分网络请求。
-- **样式入口**：`main.ts` 仅引入组件库基础样式，重型组件依赖与业务组件通过路由边界切分，禁止混入首屏入口链路。
+qiankun 可以将 HTML 引用的样式内联。若应用脚本再次静态导入启动样式，路由预加载可能重复请求该文件。因此构建会检查启动样式只对应一个 CSS 产物，并拒绝 JS 块再次引用。页面样式继续通过 SFC 的 scoped Less 随路由加载。
 
-### 2.2 manualChunks 分包策略（规避 Rollup 陷阱）
+## 生产验收
 
-- **白名单规则**：`vite.config.ts` 的 `manualChunks` **仅允许合并启动必然加载的核心库**：
-  - `vite/preload-helper`（避免被分入大懒 chunk 后拖垮首屏）
-  - Vue 生态核心（`vendor`：vue, vue-router, pinia 等）
-  - 启动阶段实际使用的 Ant Design Vue 组件（由 Rollup 依赖图自然抽取，严禁强行全量打包）
-- **规避经典 Rollup 陷阱**：
-  - ❌ **严禁把 `@keel-ui`、`@formily`、`vxe-table`、`monaco`、`echarts` 等按需库加入 manualChunks 合并成单一命名 chunk**。
-  - 原因：Rollup 会将不同懒加载路由中引用的该库模块合并到同一个 chunk 中，一旦某路由被触发或静态分析引用，可能将高达数 MB 的重型依赖提前下载解析。这些库必须交给 Rollup 随路由自动切分。
-  - ❌ 严禁设置 `manualChunks: undefined`（关闭分包会导致单一大 bundle）。
+`bundleGraph.ts` 输出模块与产物的对应关系。预算检查结合 Vite manifest 和 HTML 引用统计默认页，两个部署模式均以 4,000,000 字节原始资源为上限。独立部署额外计入布局。详见[性能验收步骤](../../PERFORMANCE.md)。
 
-### 2.3 路由与重型组件隔离
+在宿主中反复执行挂载、切换、卸载和重挂载，检查主题与语言隔离、历史导航、懒加载样式和表格交互。再用目标浏览器核验独立部署深链接和低配终端缓存表现。分别记录本地模拟宿主、真实门户和目标浏览器结果。
 
-- **路由懒加载**：所有视图组件一律动态加载，禁止在 `router/index.ts` 顶部静态 import 页面组件。
-- **首屏禁入重组件**：在 `main.ts`、`App.vue`、`layout/`、全局 store 等启动静态链路上，严禁导入 `KMonaco`、`KSheet`、`KEcharts` 或直接导入 `monaco-editor`、`echarts`、`@univerjs`。
-- **延迟挂载**：首屏以下或次要看板组件建议使用 `useVisibleOnce` 视口延迟挂载。
-
----
-
-## 3. 页面缓存、预压缩与部署
-
-### 3.1 统一 KeepAlive 上限
-
-- `App.vue` 与 `layout/MainLayout.vue` 的 `<keep-alive>` 必须使用统一的设备感知缓存上限（低配环境设置较小上限，防止内存泄漏或撑爆 8GB 内存）。
-
-### 3.2 静态预压缩 (.gz / .br)
-
-- 构建产物自动生成 `.gz` 与 `.br` 预压缩文件。
-- Nginx 默认开启 `gzip_static`；Brotli 在部署镜像支持时通过 `ENABLE_BROTLI_STATIC=true` 协商开启。
-
----
-
-## 4. 生产发版首屏账单验收 (Bill of Materials)
-
-每次执行生产构建后，执行首屏账单核查：
-
-1. 检查 `dist/index.html` 的 `modulepreload` 和入口静态依赖清单。
-2. 追踪默认路由（当前 `/table`）动态加载的依赖闭包。
-3. 若首屏静态依赖或默认路由依赖中出现非业务必要的大体积 JS（如 Monaco, Univer, ECharts），必须定位修复后方可交付。
+相关决策见 [Chrome 90 与低配终端](../decisions/0002-chrome90-and-low-spec-baseline.md) 和 [Vite 8 与独立 CSS 入口](../decisions/0003-vite8-and-keel-v3.md)。

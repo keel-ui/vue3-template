@@ -2,7 +2,7 @@
 
 <!-- 由 Contract IR 自动生成。执行 pnpm generate:skill-contract 更新。 -->
 
-领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/sheet`、`@keel-ui/office-preview`。聚合入口：`@keel-ui/components`。
+领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview`。聚合入口：`@keel-ui/components`。
 
 ## `@keel-ui/core`
 
@@ -44,12 +44,6 @@
 | 组件 | 样式入口 | 聚合包公开 | 加载 |
 | --- | --- | --- | --- |
 | `KEcharts` | `@keel-ui/echarts/style.css` | — | 异步 |
-
-## `@keel-ui/sheet`
-
-| 组件 | 样式入口 | 聚合包公开 | 加载 |
-| --- | --- | --- | --- |
-| `KSheet` | `@keel-ui/sheet/style.css` | — | 异步 |
 
 ## `@keel-ui/office-preview`
 
