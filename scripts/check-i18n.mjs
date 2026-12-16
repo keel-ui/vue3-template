@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { createServer } from 'vite';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const resolveApp = createRequire(new URL('../packages/package.json', import.meta.url));
+const { createServer } = await import(pathToFileURL(resolveApp.resolve('vite')).href);
 
 /** 基于项目实际聚合入口检查词典和事务，不需要额外测试框架。 */
 const sourceRoot = path.resolve(existsSync('packages/mainapp/src') ? 'packages/mainapp/src' : 'packages/src');

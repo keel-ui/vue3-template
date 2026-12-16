@@ -5,11 +5,11 @@ import test from 'node:test';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
-test('Keel UI v3 零 Vite 隔离插件架构契约：仅保留 qiankun 样式复用插件', async () => {
+test('Keel UI v3 零 Vite 隔离插件架构契约：只通过包的公开入口消费', async () => {
   const pluginFiles = await readdir(resolve(repoRoot, 'packages/vite-plugins'));
   const legacyKeelPlugins = pluginFiles.filter(name => /^keel/i.test(name));
   assert.deepEqual(legacyKeelPlugins, [], `v3 不应残留历史 Keel Vite 插件: ${legacyKeelPlugins.join(', ')}`);
-  assert.ok(pluginFiles.includes('qiankunCssReuse.ts'), '必须保留 qiankunCssReuse.ts 插件');
+  assert.ok(pluginFiles.includes('qiankunCssReuse.ts'), '保留微应用 HTML 样式入口');
 
   const viteConfig = await readFile(resolve(repoRoot, 'packages/vite.config.ts'), 'utf8');
   assert.doesNotMatch(viteConfig, /createKeelUiPlugin|keelComponentsIsolation|keelRootEntry|keelDevOptimizer/);

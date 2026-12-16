@@ -63,7 +63,8 @@ function printHelp() {
   --api-base <path>              接口 Base 地址 (默认: /api)
   --openapi-url <url>            OpenAPI 地址 (可选)
   --latest-deps                  显式追最新依赖并刷新锁文件（默认沿用模板版本）
-  --skip-skills                  不同步 skills（由调用方负责，如 @keel-ui/create）
+  --skills                       显式从私有源同步最新 Skills（默认沿用模板副本）
+  --skip-skills                  由调用方负责技能同步，优先于 --skills
   --no-summary                   不打印结尾的 Created microapp / Next steps（由调用方负责）
   --interactive                  进入交互式模式 (如不带任何参数也会进入)
   --help, -h                     显示帮助
@@ -313,14 +314,24 @@ function updateKeelDependencies(packageJson, versions) {
   return packageJson
 }
 
-async function downloadOpenapi(openapiUrl, destFile) {
-  const res = await fetch(openapiUrl)
-  if (!res.ok) {
-    throw new Error(`Failed to download OpenAPI: ${res.status} ${res.statusText}`)
-  }
+// 先验证显式输入，失败时目标目录尚未创建，不会误用模板示例继续生成。
+async function downloadOpenapi(openapiUrl) {
+  const url = new URL(openapiUrl)
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('OpenAPI 地址仅支持 HTTP(S)')
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+  if (!res.ok) throw new Error(`OpenAPI 下载失败 (HTTP ${res.status})`)
   const body = await res.text()
-  await ensureDir(path.dirname(destFile))
-  await fs.writeFile(destFile, body, 'utf8')
+  let spec
+  try {
+    spec = JSON.parse(body)
+  } catch (error) {
+    throw new Error('OpenAPI 响应不是有效 JSON', { cause: error })
+  }
+  if (!(typeof spec?.openapi === 'string' && /^3\.\d+\.\d+/.test(spec.openapi) || spec?.swagger === '2.0') ||
+      !spec.paths || typeof spec.paths !== 'object' || Array.isArray(spec.paths)) {
+    throw new Error('OpenAPI 契约需要版本信息及 paths 对象')
+  }
+  return body
 }
 
 async function runCommand(command, args, cwd, { timeout = 30000 } = {}) {
@@ -463,6 +474,8 @@ async function main() {
     throw new Error(`Target directory already exists: ${targetRoot}`)
   }
 
+  const contract = openapiUrl ? await downloadOpenapi(openapiUrl) : null
+
   // Copy template (current repo) to target, excluding non-template dirs
   await copyDir(repoRoot, targetRoot, {
     ignore: [
@@ -531,18 +544,13 @@ async function main() {
   // Write .npmrc from current repo if exists
   await writeNpmrc(targetRoot)
 
-  // Optionally download OpenAPI
-  if (openapiUrl) {
-    const openapiDest = path.join(targetRoot, 'openapi/openapi.json')
-    try {
-      await downloadOpenapi(openapiUrl, openapiDest)
-    } catch (e) {
-      console.warn(`[WARN] OpenAPI 下载失败，已跳过。原因: ${e instanceof Error ? e.message : String(e)}`)
-    }
+  if (contract) {
+    await ensureDir(path.join(targetRoot, 'openapi'))
+    await fs.writeFile(path.join(targetRoot, 'openapi/openapi.json'), contract, 'utf8')
   }
 
   // @keel-ui/create 等调用方传 --skip-skills 时由其自行同步，这里不再同步也不告警
-  const skipSkills = Boolean(args['skip-skills'])
+  const skipSkills = Boolean(args['skip-skills']) || !args.skills
   let skillsSynced = false
   if (!skipSkills) {
     // 直接使用当前仓库已安装的 skills-cli（Node）同步最新 skills，避免在新项目里先执行 pnpm install
@@ -637,8 +645,8 @@ async function main() {
     ...(skipSkills
       ? []
       : [skillsSynced ? '(skills 已自动同步)' : '(skills 未自动同步，请检查 @keel-ui/skills-cli 安装或 KEEL_SKILLS_CLI_BIN)']),
-    openapiUrl ? 'pnpm generate:api' : '(optional) pnpm generate:api',
     'pnpm install --frozen-lockfile',
+    openapiUrl ? 'pnpm generate:api' : '(optional) pnpm generate:api',
     'pnpm dev'
   ].join('\n')
   console.log(`\nCreated microapp at: ${targetRoot}\n\nNext steps:\n${steps}\n`)
