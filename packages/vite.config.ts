@@ -2,18 +2,24 @@ import { defineConfig, loadEnv } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import qiankun from 'vite-plugin-qiankun';
 import { viteMockServe } from 'vite-plugin-mock';
-import { resolve } from 'path';
-import { createQiankunCssReusePlugin } from './vite-plugins/qiankunCssReuse';
+import { resolve } from 'node:path';
+import { createBundleGraphPlugin } from './vite-plugins/bundleGraph.ts';
+import { createQiankunCssReusePlugin } from './vite-plugins/qiankunCssReuse.ts';
 
-const useDevMode = true; // 如果是在主应用中加载子应用vite,必须打开这个,否则vite加载不成功, 单独运行没影响
+// 主应用在开发模式加载子应用时也需要接入 HMR。
+const useDevMode = true;
 
 export default defineConfig(({ mode, command }) => {
-  const env = loadEnv(mode, __dirname);
+  const env = loadEnv(mode, import.meta.dirname);
   const subAppName = env.VITE_SUB_APP_NAME;
   const activeRule = env.VITE_ACTIVE_RULE || `/${subAppName}`;
   const apiBase = env.VITE_API_BASE_URL || '/api';
   const proxyTarget = env.VITE_PROXY_TARGET || 'http://localhost:3000';
   const isProd = command === 'build';
+  const browserTarget = env.VITE_BROWSER_TARGET || 'chrome90';
+  if (browserTarget !== 'chrome90' && browserTarget !== 'baseline-widely-available') {
+    throw new Error('VITE_BROWSER_TARGET 仅支持 chrome90 或 baseline-widely-available');
+  }
 
   // 判断是否独立部署
   const isStandalone = env.VITE_STANDALONE_DEPLOY === 'true';
@@ -28,13 +34,13 @@ export default defineConfig(({ mode, command }) => {
   const base = isProd ? (!isStandalone ? `/${cleanActiveRule}/` : '/') : normalizeBase(activeRule);
 
   return {
-    base: base,
+    base,
     plugins: [
-      createQiankunCssReusePlugin(),
+      createBundleGraphPlugin(),
+      createQiankunCssReusePlugin(import.meta.dirname),
       vue(),
-      qiankun(subAppName, {
-        useDevMode,
-      }),
+      // 独立构建仍可作为子应用嵌入，继续向宿主暴露同一组生命周期。
+      qiankun(subAppName, { useDevMode }),
       viteMockServe({
         mockPath: 'mock',
         enable: !isProd,
@@ -45,11 +51,11 @@ export default defineConfig(({ mode, command }) => {
       {
         name: 'dev-auth-sync',
         apply: 'serve' as const,
-        configureServer(server: any) {
-          server.middlewares.use((req: any, res: any, next: any) => {
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
             if (req.url === '/__dev_auth/set-cookie' && req.method === 'POST') {
               let body = '';
-              req.on('data', (chunk: any) => {
+              req.on('data', (chunk: Buffer) => {
                 body += chunk;
               });
               req.on('end', () => {
@@ -72,9 +78,9 @@ export default defineConfig(({ mode, command }) => {
                   }
                   res.writeHead(200, { 'Content-Type': 'application/json' });
                   res.end(JSON.stringify({ success: true, message: 'Cookie updated successfully' }));
-                } catch (err: any) {
+                } catch (err) {
                   res.writeHead(500, { 'Content-Type': 'application/json' });
-                  res.end(JSON.stringify({ success: false, error: err?.message }));
+                  res.end(JSON.stringify({ success: false, error: err instanceof Error ? err.message : '无效请求' }));
                 }
               });
               return;
@@ -87,8 +93,8 @@ export default defineConfig(({ mode, command }) => {
       {
         name: 'dev-root-redirect',
         apply: 'serve' as const,
-        configureServer(server: any) {
-          server.middlewares.use((req: any, res: any, next: any) => {
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
             const rawUrl = req.url || '';
             const pathname = rawUrl.split('?')[0];
             const queryString = rawUrl.includes('?') ? rawUrl.slice(rawUrl.indexOf('?')) : '';
@@ -115,25 +121,18 @@ export default defineConfig(({ mode, command }) => {
     ],
     resolve: {
       alias: {
-        '@': resolve(__dirname, 'src'),
-        '@api': resolve(__dirname, 'src/api'),
-        '@components': resolve(__dirname, 'src/components'),
-        '@views': resolve(__dirname, 'src/views'),
-        '@utils': resolve(__dirname, 'src/utils'),
-        '@types': resolve(__dirname, 'src/types'),
-        '@hooks': resolve(__dirname, 'src/hooks'),
-        '@store': resolve(__dirname, 'src/store'),
-        '@styles': resolve(__dirname, 'src/styles'),
+        '@': resolve(import.meta.dirname, 'src'),
+        '@api': resolve(import.meta.dirname, 'src/api'),
+        '@components': resolve(import.meta.dirname, 'src/components'),
+        '@views': resolve(import.meta.dirname, 'src/views'),
+        '@utils': resolve(import.meta.dirname, 'src/utils'),
+        '@types': resolve(import.meta.dirname, 'src/types'),
+        '@hooks': resolve(import.meta.dirname, 'src/hooks'),
+        '@store': resolve(import.meta.dirname, 'src/store'),
+        '@styles': resolve(import.meta.dirname, 'src/styles'),
       },
       // 本地 link 组件库时统一使用微应用的单例依赖，避免主题和上下文失效
-      dedupe: [
-        'vue',
-        'vue-router',
-        'pinia',
-        'dayjs',
-        'ant-design-vue',
-        '@ant-design/icons-vue',
-      ],
+      dedupe: ['vue', 'vue-router', 'pinia', 'dayjs', 'ant-design-vue', '@ant-design/icons-vue'],
     },
     css: {
       preprocessorOptions: {
@@ -174,31 +173,13 @@ export default defineConfig(({ mode, command }) => {
       exclude: ['@/api/generated/quality'],
     },
     build: {
-      // 以当前最低兼容基线 Chrome 90 编译；现代浏览器同样受益于更小的产物。
-      target: 'chrome90',
+      // 默认保留 Chrome 90。未覆盖 cssTarget 时 Vite 会沿用解析后的 JS 目标。
+      target: browserTarget,
+      // 按导入图拆包，保留页面与重型引擎的动态边界。
+      cssCodeSplit: true,
       manifest: true,
       // 关闭 Vite modulepreload polyfill，避免额外 legacy 入口代码；保留必要的预加载清单。
       modulePreload: { polyfill: false },
-      rollupOptions: {
-        output: {
-          /**
-           * 手动分包策略：只对"启动必然加载"的库做稳定分组（利于 HTTP 长缓存）。
-           * 注意：不要把 @keel-ui / vxe 等按需库强行合并成单 chunk——
-           * 那会把懒路由才用到的模块提前合并进首屏 chunk，导致 Chrome 90 首屏解析量暴涨。
-           * 这些库交给 Rollup 按路由自动拆分到懒 chunk。
-           * @param id 模块路径
-           */
-          manualChunks(id: string): string | undefined {
-            // Vite 内部辅助模块（preload-helper 等）必须钉在首屏 vendor，
-            // 防止 Rollup 把它分配进某个大懒 chunk 导致该 chunk 被入口静态拖入首屏
-            if (id.includes('vite/preload-helper') || id.includes('vite/modulepreload-polyfill')) return 'vendor';
-            // Vue 生态核心（入口必然加载，包含 vue-i18n 保证长期缓存）
-            if (/\/node_modules\/(vue|vue-router|vue-i18n|pinia|dayjs)\//.test(id) || /\/node_modules\/@vue\//.test(id))
-              return 'vendor';
-            /** UI 组件按实际引用交给 Rollup，避免把懒页面组件合并到启动块。 */
-          },
-        },
-      },
     },
   };
 });

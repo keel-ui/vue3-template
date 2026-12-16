@@ -17,7 +17,13 @@ concurrency:
 
 jobs:
   quality:
-    name: Code Quality & Performance Gate
+    name: Node ${{ matrix.node }} · 质量与构建
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["24.24.0", "26.x"]
+    env:
+      HUSKY: "0"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,7 +38,7 @@ jobs:
       - name: Setup Node.js & GitHub Packages Auth
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: "pnpm"
           registry-url: "https://npm.pkg.github.com"
           scope: "@keel-ui"
@@ -40,12 +46,24 @@ jobs:
       - name: Install dependencies
         env:
           NODE_AUTH_TOKEN: ${{ secrets.KEEL_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts --ignore-pnpmfile
+
+      - name: Rebuild approved dependencies
+        run: pnpm rebuild --pending
+
+      - name: Check generated API
+        run: |
+          pnpm generate:api
+          test -z "$(git status --porcelain -- packages/src/api/generated)" || {
+            git status --short -- packages/src/api/generated
+            exit 1
+          }
 
       - name: Agent Rules & Skills Validation
         run: |
           pnpm check:skills
           pnpm check:agents
+          pnpm check:i18n
 
       - name: Verify (Full Lint with Cycle Check & Type Check)
         run: pnpm verify
@@ -54,4 +72,12 @@ jobs:
         run: pnpm test
 
       - name: Build Test
-        run: pnpm build
+        run: |
+          pnpm build
+          pnpm build:standalone
+
+      - name: Production lifecycle regression
+        if: matrix.node == '24.24.0'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:browser

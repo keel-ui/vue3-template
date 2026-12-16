@@ -5,13 +5,17 @@ packages:
 trustLockfile: true
 minimumReleaseAgeExclude:
   - "@keel-ui/*"
-
-overrides:
-  esbuild: "0.24.2"
+  - "@intlify/core-base@11.5.0"
+  - "@intlify/devtools-types@11.5.0"
+  - "@intlify/message-compiler@11.5.0"
+  - "@intlify/shared@11.5.0"
+  - vue-i18n@11.5.0
 
 allowBuilds:
   "@parcel/watcher": false
   "@scarf/scarf": false
+  # 按需安装 Office Preview 后，postinstall 选择 Vue 3 的脚本和样式入口。
+  "@vue-office/excel@1.7.14": true
   core-js: false
   esbuild: true
   vue-demi: true

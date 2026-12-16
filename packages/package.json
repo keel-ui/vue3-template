@@ -5,43 +5,40 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist && node ../scripts/check-page-budget.mjs dist --chunk=App --entry=src/router/index.ts --entry=src/views/Demo/index.vue --max-bytes=4000000",
-    "build:standalone": "vite build --mode production.standalone && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist && node ../scripts/check-page-budget.mjs dist --chunk=App --entry=src/router/index.ts --entry=src/views/Demo/index.vue --entry=src/layout/MainLayout.vue --max-bytes=4000000",
-    "build:check": "vue-tsc && pnpm build",
+    "build": "vite build && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist --max-bytes=4000000",
+    "build:standalone": "vite build --mode production.standalone && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist --standalone --max-bytes=4000000",
+    "build:check": "pnpm type-check && pnpm build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "type-check": "vue-tsc --noEmit"
+    "lint": "pnpm -w lint",
+    "lint:fix": "pnpm -w lint:fix",
+    "type-check": "vue-tsc --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@keel-ui/components": "^3.2.0",
-    "@keel-ui/hooks": "^3.1.0",
-    "@keel-ui/tokens": "^3.0.0",
-    "@keel-ui/utils": "^3.0.0",
-    "@types/html2canvas": "^1.0.0",
-    "alova": "^3.0.0",
+    "@keel-ui/components": "^3.4.0",
+    "@keel-ui/hooks": "^3.2.0",
+    "@keel-ui/tokens": "^3.1.0",
+    "@keel-ui/utils": "^3.0.1",
     "ant-design-vue": "^4.0.7",
     "axios": "^1.11.0",
     "dayjs": "^1.11.13",
     "json-bigint": "^1.0.0",
-    "pinia": "^2.1.7",
+    "pinia": "4.1.0",
     "vue": "^3.5.47",
-    "vue-hooks-plus": "^2.4.0",
-    "vue-i18n": "^9.14.5",
-    "vue-router": "^4.2.5"
+    "vue-i18n": "11.5.0",
+    "vue-router": "5.7.1"
   },
   "devDependencies": {
     "@types/json-bigint": "^1.0.4",
-    "@vitejs/plugin-vue": "^6.0.8",
+    "@vitejs/plugin-vue": "6.1.1",
     "@vue/tsconfig": "^0.9.1",
-    "eslint-import-resolver-alias": "^1.1.2",
-    "eslint-import-resolver-typescript": "^4.4.4",
+    "esbuild": "0.28.2",
+    "less": "^4.9.1",
     "sass": "^1.83.0",
     "typescript": "6.0.2",
-    "vite": "6.0.5",
+    "vite": "8.4.2",
     "vite-plugin-mock": "^3.0.0",
     "vite-plugin-qiankun": "^1.0.15",
-    "vue-tsc": "^3.3.9"
+    "vue-tsc": "3.4.1"
   }
 }

@@ -10,19 +10,29 @@ export default defineConfig({
       },
     },
     output: {
-      // Orval single+axios 先生成 getApi() 工厂；generate:api 会通过 api-flatten-exports 提升为具名导出
+      // 直接生成具名方法，不解析或替换生成代码中的函数体。
       target: './packages/src/api/generated/quality/index.ts',
       schemas: './packages/src/api/generated/quality/schemas',
-      client: 'axios',
+      client: clients => {
+        const axios = clients['axios-functions'];
+        return {
+          ...axios,
+          footer(context) {
+            // 以 Orval 最终方法名生成旧工厂，避免每次调用创建所有请求函数。
+            const names = context.operationNames;
+            if (names.includes('getApiApi')) throw new Error('operationId 与兼容工厂 getApiApi 冲突');
+            const types = axios.footer?.(context) ?? '';
+            return types + '\nexport const getApiApi = () => ({ ' + names.join(', ') + ' });\n';
+          },
+        };
+      },
       mode: 'single',
-      prettier: true,
       override: {
         mutator: {
           path: './packages/src/api/mutator.ts',
           name: 'customInstance'
         },
         options: true,
-        title: (title) => `${title}Api`,
         // 自定义操作名称，简化命名
         operationName: (operation: any, route: string, verb: string) => {
           // 使用原始的 operationId 作为基础，如果存在的话
@@ -35,7 +45,7 @@ export default defineConfig({
           const cleanRoute = route.replace(/^\/api/, '');
           const pathSegments = cleanRoute.split('/').filter(Boolean);
           // 处理特殊路径参数
-          const processedSegments = pathSegments.map((segment, index) => {
+          const processedSegments = pathSegments.map((segment) => {
             if (segment.startsWith('{') && segment.endsWith('}')) {
               return 'ById';
             }
