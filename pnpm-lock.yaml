@@ -202,8 +202,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(orval@8.53.0(prettier@3.10.2)(zod@4.6.7))
       '@keel-ui/skills-cli':
-        specifier: ^3.2.2
-        version: 3.2.2
+        specifier: ^3.2.3
+        version: 3.2.3
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
@@ -242,8 +242,8 @@ importers:
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/app-runtime':
-        specifier: ^3.0.0
-        version: 3.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
+        specifier: ^3.0.1
+        version: 3.0.1(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/components':
         specifier: ^3.4.0
         version: 3.4.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
@@ -286,8 +286,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(typescript@6.0.2)
       '@keel-ui/vite-config':
-        specifier: ^3.0.1
-        version: 3.0.1(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
+        specifier: ^3.0.2
+        version: 3.0.2(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
       '@types/json-bigint':
         specifier: ^1.0.4
         version: 1.0.4
@@ -712,8 +712,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@keel-ui/app-runtime@3.0.0':
-    resolution: {integrity: sha512-v1/cgRSS7wFPE3b+DJdrwFaSnCnIY5V3kxdly+21TCpY72DEfpYE+7YzKB+g8nFuVEihgqb/fv13zjsICJ1r5A==, tarball: https://npm.pkg.github.com/download/@keel-ui/app-runtime/3.0.0/2b9dabe85cc1b5639cba1e661ec5eae2b58d9640}
+  '@keel-ui/app-runtime@3.0.1':
+    resolution: {integrity: sha512-lW0VOSnOzoMnKuVwuwvRUz9pW1pUCE8Wc0jL5YTV5MZKWq3kZuh0LLH4aE0dWn5A+eTqu+pZ5W1yW/n3o/5ygQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/app-runtime/3.0.1/b9d0f80d079117d8fed9260af61bf4895a21756e}
     peerDependencies:
       pinia: ^2.2.0 || ^3.0.0 || ^4.0.0
       vue: '>=3.3.0'
@@ -768,8 +768,8 @@ packages:
     peerDependencies:
       orval: ^8.0.0
 
-  '@keel-ui/skills-cli@3.2.2':
-    resolution: {integrity: sha512-Yo+iqY+yR/jv3NZwtNNOua71Xe91JY88cmMYKPFim8ILfwzSmll6/1Acrz29NlUEZ1s5HC0JANehUzYRGVxuWQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.2.2/e92ad05e8cade248dd258decceb1c83f666981b5}
+  '@keel-ui/skills-cli@3.2.3':
+    resolution: {integrity: sha512-/SYpGXnRWVnPuoW5G8pVSvWYmmZFL3NNbNmM3CowHvaLU5Opg2ES7wKjfrQjhtVDnv2gjQE4am85b7hiVWXYEw==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.2.3/25c987ac829ed6ceb064f53bfeb30632017eccbc}
     hasBin: true
 
   '@keel-ui/table@3.2.1':
@@ -790,8 +790,8 @@ packages:
   '@keel-ui/utils@3.0.1':
     resolution: {integrity: sha512-YRBMCmLGTB1Zen/E6lP3aaIx6Y7I9iH10zYkjJ8Hc2VyinDeJDPS3zBYa4w5gn14NgbqGPF8PctV8hO6N8KEXQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/utils/3.0.1/fcec094286c0feb3a7481aa9fd1148d25d6405a7}
 
-  '@keel-ui/vite-config@3.0.1':
-    resolution: {integrity: sha512-wkBbkSCfNqHVE1HwdlUIrBgwDuJPd+PDvBSO2UzhswOaoFllHBTkpcNWPad43x6A21SasNkTVcEfbpESgAzlZA==, tarball: https://npm.pkg.github.com/download/@keel-ui/vite-config/3.0.1/c4ed86b94c9632d7676020a69962275a16e5c244}
+  '@keel-ui/vite-config@3.0.2':
+    resolution: {integrity: sha512-h/Eym3K0syQL/yWRT6Mf0R9d0zWNdtxozwvYgcOiDn/eh5VktJpsBYKBAJIdlBe2XhbgteXaQB2GUg07Vo4UpQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/vite-config/3.0.2/15dc667ca525044199fedf3245c9e13787bdbb0e}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -3811,7 +3811,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@keel-ui/app-runtime@3.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+  '@keel-ui/app-runtime@3.0.1(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
       pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2))
       vue: 3.5.47(typescript@6.0.2)
@@ -3897,7 +3897,7 @@ snapshots:
     dependencies:
       orval: 8.53.0(prettier@3.10.2)(zod@4.6.7)
 
-  '@keel-ui/skills-cli@3.2.2':
+  '@keel-ui/skills-cli@3.2.3':
     dependencies:
       chalk: 4.1.2
       commander: 11.1.0
@@ -3929,7 +3929,7 @@ snapshots:
 
   '@keel-ui/utils@3.0.1': {}
 
-  '@keel-ui/vite-config@3.0.1(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))':
+  '@keel-ui/vite-config@3.0.2(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))':
     dependencies:
       '@vitejs/plugin-vue': 6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
       typescript: 6.0.2

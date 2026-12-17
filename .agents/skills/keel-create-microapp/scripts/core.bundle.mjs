@@ -1444,7 +1444,7 @@ var BRANCH_PATTERN = /^(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 var DEFAULT_PROXY_TARGET = "http://127.0.0.1:3000";
 var DEFAULT_TEMPLATE_URL = "https://github.com/keel-ui/vue3-template.git";
 var DEFAULT_TEMPLATE_BRANCH = "main";
-var DEFAULT_TEMPLATE_COMMIT = "4441b8a33f74ebba62a8804f79a3b314bf52c584";
+var DEFAULT_TEMPLATE_COMMIT = "e2b6859a16f958668cba228c8ebe0768936bf2b9";
 var TEMPLATE_COMMIT_PATTERN = /^[a-f0-9]{40}$/;
 var DEFAULT_CACHE_DIR_NAME = "keel-frontend-template-cache";
 var DEFAULT_CACHE_DIR = path.join(os.tmpdir(), DEFAULT_CACHE_DIR_NAME);
@@ -2305,12 +2305,16 @@ var compareSemver = (aVersion, bVersion) => {
   }
   return 0;
 };
-var fetchPackageMetadata = async (pkgName, registry, options = {}) => {
+var fetchPackageMetadataDetailed = async (pkgName, registry, options = {}) => {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const timeoutMs = options.timeoutMs ?? SINGLE_PKG_TIMEOUT_MS;
-  if (typeof fetchImpl !== "function" || options.signal?.aborted) return null;
+  if (typeof fetchImpl !== "function" || options.signal?.aborted) {
+    return { status: "network-error", httpStatus: null, reason: "aborted", retryable: false, data: null };
+  }
   const runFetch = async () => {
-    if (options.signal?.aborted) return null;
+    if (options.signal?.aborted) {
+      return { status: "network-error", httpStatus: null, reason: "aborted", retryable: false, data: null };
+    }
     const controller = new AbortController();
     const abort = () => controller.abort();
     options.signal?.addEventListener("abort", abort, { once: true });
@@ -2320,7 +2324,7 @@ var fetchPackageMetadata = async (pkgName, registry, options = {}) => {
     const timeoutPromise = new Promise((resolve) => {
       timer = setTimeout(() => {
         abort();
-        resolve(null);
+        resolve({ status: "network-error", httpStatus: null, reason: "timeout", retryable: true, data: null });
       }, timeoutMs);
     });
     const requestPromise = (async () => {
@@ -2335,22 +2339,45 @@ var fetchPackageMetadata = async (pkgName, registry, options = {}) => {
           headers,
           signal: controller.signal
         });
-        if (response?.status === 404) {
-          return { notFound: true };
+        const status = typeof response?.status === "number" ? response.status : null;
+        if (status === 401 || status === 403) {
+          return { status: "auth-failed", httpStatus: status, reason: `HTTP ${status}`, retryable: false, data: null };
         }
-        if (!response?.ok) return null;
+        if (status === 404) {
+          return { status: "package-not-found", httpStatus: 404, reason: "HTTP 404", retryable: false, data: null };
+        }
+        if (!response?.ok) {
+          return {
+            status: "network-error",
+            httpStatus: status,
+            reason: status ? `HTTP ${status}` : "response-not-ok",
+            retryable: true,
+            data: null
+          };
+        }
         const data = await response.json();
         const latest = data?.["dist-tags"]?.latest;
         const versions = data?.versions || {};
         const latestVersionInfo = latest && versions[latest] ? versions[latest] : null;
         const peerDependencies = latestVersionInfo?.peerDependencies || {};
         return {
-          latest: typeof latest === "string" ? latest : void 0,
-          versions,
-          peerDependencies
+          status: "ok",
+          httpStatus: status ?? 200,
+          retryable: false,
+          data: {
+            latest: typeof latest === "string" ? latest : void 0,
+            versions,
+            peerDependencies
+          }
         };
-      } catch {
-        return null;
+      } catch (error) {
+        return {
+          status: "network-error",
+          httpStatus: null,
+          reason: error instanceof Error ? error.message : "fetch-failed",
+          retryable: true,
+          data: null
+        };
       }
     })();
     try {
@@ -2361,17 +2388,14 @@ var fetchPackageMetadata = async (pkgName, registry, options = {}) => {
     }
   };
   const initial = await runFetch();
-  if (initial?.notFound) {
-    return null;
-  }
-  if (initial !== null || options.signal?.aborted) {
+  if (!initial.retryable || options.signal?.aborted) {
     return initial;
   }
-  const retryResult = await runFetch();
-  if (retryResult?.notFound) {
-    return null;
-  }
-  return retryResult;
+  return runFetch();
+};
+var fetchPackageMetadata = async (pkgName, registry, options = {}) => {
+  const res = await fetchPackageMetadataDetailed(pkgName, registry, options);
+  return res.status === "ok" ? res.data : null;
 };
 var checkPackageVersionExists = async (pkgName, version, registry, options = {}) => {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
@@ -2491,6 +2515,7 @@ var checkPeerDependencyConflicts = (pkgName, newVersion, peerDeps = {}, manifest
 var tryRegenerateLockfile = (projectRoot, options = {}) => {
   const spawnImpl = options.spawnImpl || spawn;
   const timeoutMs = options.timeoutMs ?? LOCKFILE_REFRESH_TIMEOUT_MS;
+  const env = options.env || process.env;
   const isWin = process.platform === "win32";
   return new Promise((resolve) => {
     let child;
@@ -2501,7 +2526,8 @@ var tryRegenerateLockfile = (projectRoot, options = {}) => {
         {
           cwd: projectRoot,
           stdio: "ignore",
-          shell: isWin
+          shell: isWin,
+          env
         }
       );
     } catch {
@@ -2546,10 +2572,12 @@ var tryRegenerateLockfile = (projectRoot, options = {}) => {
     });
   });
 };
-async function applyUpgrades(projectRoot, originals, changes, spawnImpl, onProgress) {
+async function applyUpgrades(projectRoot, originals, changes, spawnImpl, onProgress, env = process.env) {
   const lockPath = path5.join(projectRoot, "pnpm-lock.yaml");
   for (const [file, raw] of originals) {
-    if (await fs3.readFile(file, "utf8") !== raw) {
+    const current = await fs3.readFile(file).catch(() => null);
+    const expected = Buffer.isBuffer(raw) ? raw : Buffer.from(raw, "utf8");
+    if (!current || Buffer.compare(current, expected) !== 0) {
       throw new KeelCreateError(`升级期间 ${file} 已变化，请重新预览`, {
         code: "UPGRADE_INPUT_CHANGED",
         exitCode: EXIT_CODES.SCAFFOLD_FAILED
@@ -2559,13 +2587,14 @@ async function applyUpgrades(projectRoot, originals, changes, spawnImpl, onProgr
   const written = [];
   try {
     for (const [file, manifest] of changes) {
-      written.push(file);
-      await fs3.writeFile(file, `${JSON.stringify(manifest, null, 2)}
+      const nextBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}
 `, "utf8");
+      written.push({ file, existsBefore: originals.has(file), postBytes: nextBytes });
+      await fs3.writeFile(file, nextBytes);
     }
     onProgress("正在校验 peer 依赖并刷新 pnpm-lock.yaml...");
-    if (originals.has(lockPath)) written.push(lockPath);
-    const ok = await tryRegenerateLockfile(projectRoot, { spawnImpl });
+    written.push({ file: lockPath, existsBefore: originals.has(lockPath), postBytes: null });
+    const ok = await tryRegenerateLockfile(projectRoot, { spawnImpl, env });
     if (!ok || !await pathExists(lockPath)) {
       throw new KeelCreateError("依赖锁定失败，已恢复原始清单和锁文件", {
         code: "LOCKFILE_REFRESH_FAILED",
@@ -2574,7 +2603,20 @@ async function applyUpgrades(projectRoot, originals, changes, spawnImpl, onProgr
       });
     }
   } catch (error) {
-    await Promise.all(written.map((file) => fs3.writeFile(file, originals.get(file), "utf8")));
+    for (const entry of written) {
+      if (entry.postBytes) {
+        const current = await fs3.readFile(entry.file).catch(() => null);
+        if (current && Buffer.compare(current, entry.postBytes) !== 0) continue;
+      }
+      if (entry.existsBefore) {
+        const orig = originals.get(entry.file);
+        await fs3.writeFile(entry.file, Buffer.isBuffer(orig) ? orig : Buffer.from(orig, "utf8")).catch(() => {
+        });
+      } else {
+        await fs3.unlink(entry.file).catch(() => {
+        });
+      }
+    }
     throw error;
   }
 }
@@ -2587,7 +2629,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
     fetchImpl = globalThis.fetch,
     spawnImpl = spawn,
     env = process.env,
-    onProgress = () => void 0
+    onProgress = () => void 0,
+    targetVersions = null,
+    packagesFilter = null
   } = options;
   const targetFiles = [
     { relPath: "package.json", absPath: path5.join(targetProjectRoot, "package.json") },
@@ -2600,14 +2644,15 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
   }
   const originals = /* @__PURE__ */ new Map();
   const lockPath = path5.join(targetProjectRoot, "pnpm-lock.yaml");
-  if (await pathExists(lockPath)) originals.set(lockPath, await fs3.readFile(lockPath, "utf8"));
+  if (await pathExists(lockPath)) originals.set(lockPath, await fs3.readFile(lockPath));
   const fileContents = /* @__PURE__ */ new Map();
   const pkgMap = /* @__PURE__ */ new Map();
+  const filterSet = packagesFilter instanceof Set ? packagesFilter : Array.isArray(packagesFilter) && packagesFilter.length ? new Set(packagesFilter) : null;
   for (const { relPath, absPath } of targetFiles) {
     if (await pathExists(absPath)) {
-      const raw = await fs3.readFile(absPath, "utf8");
-      originals.set(absPath, raw);
-      const json = JSON.parse(raw);
+      const rawBuf = await fs3.readFile(absPath);
+      originals.set(absPath, rawBuf);
+      const json = JSON.parse(rawBuf.toString("utf8"));
       fileContents.set(relPath, json);
       for (const section of ["dependencies", "devDependencies"]) {
         if (json[section] && typeof json[section] === "object") {
@@ -2632,7 +2677,8 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
   }
   const projectRegistry = await resolveProjectRegistry(targetProjectRoot, env);
   const authToken = offline ? void 0 : await resolveRegistryAuthToken(projectRegistry, targetProjectRoot, env);
-  if (offline) {
+  const hasPinnedTargets = Boolean(targetVersions && Object.keys(targetVersions).length > 0);
+  if (offline && !hasPinnedTargets) {
     for (const [depName, occurrences] of pkgMap.entries()) {
       for (const occ of occurrences) {
         updates.push({
@@ -2652,6 +2698,75 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
   const totalController = new AbortController();
   const totalTimer = setTimeout(() => totalController.abort(), TOTAL_QUERY_TIMEOUT_MS);
   const queryPromises = Array.from(pkgMap.keys()).map(async (pkgName) => {
+    if (filterSet && !filterSet.has(pkgName)) {
+      return { pkgName, resolvedVersion: null, filteredOut: true };
+    }
+    if (targetVersions && Object.prototype.hasOwnProperty.call(targetVersions, pkgName)) {
+      const pinned = String(targetVersions[pkgName] || "").trim();
+      const safeReg = redactUrl(projectRegistry);
+      if (offline) {
+        return {
+          pkgName,
+          resolvedVersion: pinned,
+          peerDependencies: {},
+          metadataStatus: "explicit-offline",
+          peerStatus: "unverified-offline"
+        };
+      }
+      const detail = await fetchPackageMetadataDetailed(pkgName, projectRegistry, {
+        timeoutMs: SINGLE_PKG_TIMEOUT_MS,
+        fetchImpl,
+        signal: totalController.signal,
+        authToken
+      });
+      if (detail.status === "auth-failed") {
+        return {
+          pkgName,
+          resolvedVersion: null,
+          metadataStatus: "auth-failed",
+          peerStatus: "unknown",
+          warning: `访问源 (${safeReg}) 查询 ${pkgName}@${pinned} 权限不足（HTTP ${detail.httpStatus}），无法核验版本与 peer 依赖，已拒绝升级`
+        };
+      }
+      if (detail.status === "package-not-found") {
+        return {
+          pkgName,
+          resolvedVersion: null,
+          metadataStatus: "package-not-found",
+          peerStatus: "not-applicable",
+          warning: `指定目标包 ${pkgName} 在源 (${safeReg}) 中不存在（HTTP 404），已拒绝升级且不静默回退到 latest`
+        };
+      }
+      if (detail.status !== "ok" || !detail.data) {
+        return {
+          pkgName,
+          resolvedVersion: null,
+          metadataStatus: "network-error",
+          peerStatus: "unknown",
+          warning: `在线查询 ${pkgName}@${pinned} 元数据失败或超时（源: ${safeReg}），禁止将异常静默视为空 peer 兼容，已中止升级（如需离线指定版本请显式传入 --offline）`
+        };
+      }
+      const hasVersionsObj = Boolean(detail.data.versions && typeof detail.data.versions === "object");
+      const verInfo = hasVersionsObj && Object.prototype.hasOwnProperty.call(detail.data.versions, pinned) ? detail.data.versions[pinned] : null;
+      if (!verInfo) {
+        return {
+          pkgName,
+          resolvedVersion: null,
+          metadataStatus: "version-not-found",
+          peerStatus: "not-applicable",
+          warning: `指定目标版本 ${pkgName}@${pinned} 在源 (${safeReg}) 中不存在，已拒绝升级且不静默回退到 latest`
+        };
+      }
+      const peerDependencies = verInfo.peerDependencies && typeof verInfo.peerDependencies === "object" ? verInfo.peerDependencies : {};
+      const hasPeers = Object.keys(peerDependencies).length > 0;
+      return {
+        pkgName,
+        resolvedVersion: pinned,
+        peerDependencies,
+        metadataStatus: "verified",
+        peerStatus: hasPeers ? "pending-check" : "confirmed-none"
+      };
+    }
     try {
       const res = await resolveLatestPackageVersion(pkgName, projectRegistry, {
         timeoutMs: SINGLE_PKG_TIMEOUT_MS,
@@ -2659,9 +2774,15 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
         signal: totalController.signal,
         authToken
       });
-      return { pkgName, ...res };
+      const peerDeps = res.peerDependencies && typeof res.peerDependencies === "object" ? res.peerDependencies : {};
+      return {
+        pkgName,
+        ...res,
+        metadataStatus: res.resolvedVersion ? "verified" : "network-error",
+        peerStatus: res.resolvedVersion ? Object.keys(peerDeps).length > 0 ? "pending-check" : "confirmed-none" : "unknown"
+      };
     } catch {
-      return { pkgName, resolvedVersion: null };
+      return { pkgName, resolvedVersion: null, metadataStatus: "network-error", peerStatus: "unknown" };
     }
   });
   const queryResults = await Promise.all(queryPromises);
@@ -2676,6 +2797,18 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
     const resolvedVersion = queryInfo?.resolvedVersion;
     for (const occ of occurrences) {
       const { prefix, version: currentVer } = occ.parsed;
+      if (queryInfo?.filteredOut) {
+        updates.push({
+          name: pkgName,
+          layer: classifyKeelPackage(pkgName),
+          file: occ.relPath,
+          from: occ.originalSpec,
+          to: occ.originalSpec,
+          status: "unchanged",
+          registry: projectRegistry
+        });
+        continue;
+      }
       if (!(0, import_valid2.default)(resolvedVersion) || resolvedVersion.includes("-")) {
         if (!preferOffline) {
           if (queryInfo?.warning) {
@@ -2696,7 +2829,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
           from: occ.originalSpec,
           to: occ.originalSpec,
           status: "failed",
-          registry: projectRegistry
+          registry: projectRegistry,
+          metadataStatus: queryInfo?.metadataStatus || "network-error",
+          peerStatus: queryInfo?.peerStatus || "unknown"
         });
         continue;
       }
@@ -2709,7 +2844,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
           from: occ.originalSpec,
           to: occ.originalSpec,
           status: "unchanged",
-          registry: projectRegistry
+          registry: projectRegistry,
+          metadataStatus: queryInfo?.metadataStatus || "verified",
+          peerStatus: queryInfo?.peerStatus === "pending-check" ? "confirmed-compatible" : queryInfo?.peerStatus || "confirmed-none"
         });
         continue;
       }
@@ -2721,7 +2858,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
           file: occ.relPath,
           from: occ.originalSpec,
           to: targetSpec,
-          status: "blocked"
+          status: "blocked",
+          metadataStatus: queryInfo?.metadataStatus || "verified",
+          peerStatus: "major-mismatch"
         });
         continue;
       }
@@ -2740,7 +2879,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
         from: occ.originalSpec,
         to: targetSpec,
         status: "planned",
-        registry: projectRegistry
+        registry: projectRegistry,
+        metadataStatus: queryInfo?.metadataStatus || "verified",
+        peerStatus: queryInfo?.peerStatus || "confirmed-none"
       });
     }
   }
@@ -2764,6 +2905,9 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
     if (conflicts.length) {
       warnings.push(...conflicts);
       update.status = "blocked";
+      update.peerStatus = "conflict";
+    } else if (update.peerStatus === "pending-check") {
+      update.peerStatus = "confirmed-compatible";
     }
   }
   const blocked = updates.some((update) => ["blocked", "failed"].includes(update.status));
@@ -2771,7 +2915,7 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
     if (blocked && changes.size) warnings.push("部分依赖无法升级，本次保留整个项目原有依赖与锁文件");
     return { updates, lockfile: "unchanged", hasVersionChange: false, warnings };
   }
-  await applyUpgrades(targetProjectRoot, originals, changes, spawnImpl, onProgress);
+  await applyUpgrades(targetProjectRoot, originals, changes, spawnImpl, onProgress, env);
   for (const update of updates) {
     if (update.status === "planned") update.status = "updated";
   }
@@ -3283,6 +3427,1430 @@ var verifyPlan = async (plan) => {
   }
   return { resolved, targetPath };
 };
+
+// packages/create/src/core/upgrade.mjs
+var import_valid3 = __toESM(require_valid2(), 1);
+import { spawn as spawn4 } from "node:child_process";
+import crypto2 from "node:crypto";
+import fs5 from "node:fs/promises";
+import os3 from "node:os";
+import path9 from "node:path";
+var UPGRADE_PLAN_VERSION = 1;
+var UPGRADE_JOURNAL_VERSION = 1;
+var RETIRED_V2_PACKAGES = /* @__PURE__ */ new Set(["@keel-ui/theme", "@keel-ui/sheet", "@keel-ui/components/vite"]);
+var TEMPLATE_STRUCTURE_FILES = [
+  "micro-config.json",
+  "pnpm-workspace.yaml",
+  "eslint.config.mjs",
+  "orval.config.ts",
+  "Dockerfile",
+  "packages/vite.config.ts",
+  "packages/tsconfig.json"
+];
+var MANAGED_UPGRADE_FILES = /* @__PURE__ */ new Set(["package.json", "packages/package.json", "pnpm-lock.yaml"]);
+var sha256Buffer = (buf) => crypto2.createHash("sha256").update(buf).digest("hex");
+async function computeFileDigest(filePath) {
+  try {
+    const stat = await fs5.lstat(filePath);
+    if (!stat.isFile()) return { exists: false, size: 0, sha256: null, notRegularFile: true };
+    const buf = await fs5.readFile(filePath);
+    return { exists: true, size: buf.length, sha256: sha256Buffer(buf) };
+  } catch {
+    return { exists: false, size: 0, sha256: null };
+  }
+}
+var ACTIVE_PROJECT_UPGRADE_LOCKS = /* @__PURE__ */ new Map();
+var RENAME_CONCURRENCY_LIMITATION = "普通文件 rename 仅保证单文件替换不被截断而非绝对 OS 级 CAS 并发安全；本工具通过同项目事务锁、WAL 落盘后极窄窗口二次校验及已提交文件复核最大限度捕获并行改动，发生冲突时保护用户修改并输出恢复报告。";
+function getProjectUpgradeLockPath(projectRoot) {
+  const normalized = path9.resolve(projectRoot);
+  const hash = sha256Buffer(Buffer.from(normalized, "utf8")).slice(0, 24);
+  return path9.join(os3.tmpdir(), `keel-upgrade-tx-${hash}.lock`);
+}
+function isPidDefinitelyDead(pid) {
+  if (!Number.isInteger(pid) || pid <= 0 || pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return error?.code === "ESRCH";
+  }
+}
+async function acquireProjectUpgradeLock(absRoot, planHash) {
+  const canonicalRoot = await fs5.realpath(absRoot).catch(() => path9.resolve(absRoot));
+  const lockPath = getProjectUpgradeLockPath(canonicalRoot);
+  const token = `${process.pid}-${Date.now()}-${crypto2.randomBytes(6).toString("hex")}`;
+  if (ACTIVE_PROJECT_UPGRADE_LOCKS.has(canonicalRoot)) {
+    throw new PlanMismatchError(
+      "当前项目已有正在执行的升级事务，已拒绝同项目并发写入",
+      "请等待前一次升级事务结束后重新生成升级计划再执行",
+      "UPGRADE_TRANSACTION_LOCKED"
+    );
+  }
+  ACTIVE_PROJECT_UPGRADE_LOCKS.set(canonicalRoot, token);
+  const lockPayload = `${JSON.stringify({ pid: process.pid, projectRoot: canonicalRoot, planHash, token, createdAt: Date.now() }, null, 2)}
+`;
+  const tryCreateLock = async () => {
+    const handle = await fs5.open(lockPath, "wx", 384);
+    try {
+      await handle.writeFile(lockPayload, "utf8");
+    } finally {
+      await handle.close();
+    }
+  };
+  try {
+    let acquired = false;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        await tryCreateLock();
+        acquired = true;
+        break;
+      } catch (error) {
+        if (error?.code !== "EEXIST") throw error;
+        let staleCleared = false;
+        if (attempt === 0) {
+          try {
+            const raw = await fs5.readFile(lockPath, "utf8");
+            const parsed = JSON.parse(raw);
+            if (isPidDefinitelyDead(parsed?.pid)) {
+              await fs5.rm(lockPath, { force: true }).catch(() => {
+              });
+              staleCleared = true;
+            }
+          } catch {
+          }
+        }
+        if (!staleCleared) {
+          throw new PlanMismatchError(
+            "检测到另一进程正在对同一项目执行升级事务，已中止以避免并发写冲突",
+            `请确认无并行升级进程后重试（锁文件: ${lockPath}）`,
+            "UPGRADE_TRANSACTION_LOCKED"
+          );
+        }
+      }
+    }
+    if (!acquired) {
+      throw new PlanMismatchError(
+        "无法获取目标项目升级事务锁，已中止并发写入",
+        "请等待前一次升级事务结束后重试",
+        "UPGRADE_TRANSACTION_LOCKED"
+      );
+    }
+  } catch (error) {
+    ACTIVE_PROJECT_UPGRADE_LOCKS.delete(canonicalRoot);
+    throw error;
+  }
+  let released = false;
+  return async () => {
+    if (released) return;
+    released = true;
+    try {
+      const raw = await fs5.readFile(lockPath, "utf8").catch(() => null);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.token === token) {
+          await fs5.rm(lockPath, { force: true }).catch(() => {
+          });
+        }
+      }
+    } catch {
+    } finally {
+      if (ACTIVE_PROJECT_UPGRADE_LOCKS.get(canonicalRoot) === token) {
+        ACTIVE_PROJECT_UPGRADE_LOCKS.delete(canonicalRoot);
+      }
+    }
+  };
+}
+async function writeStagedTempFile(targetPath, bytes) {
+  const dir = path9.dirname(targetPath);
+  await fs5.mkdir(dir, { recursive: true });
+  const tmpPath = path9.join(
+    dir,
+    `.keel-upgrade-${path9.basename(targetPath)}.${process.pid}.${Date.now()}.${crypto2.randomBytes(4).toString("hex")}.tmp`
+  );
+  try {
+    await fs5.writeFile(tmpPath, bytes);
+    return tmpPath;
+  } catch (error) {
+    await fs5.rm(tmpPath, { force: true }).catch(() => {
+    });
+    throw error;
+  }
+}
+async function writeFileAtomic(targetPath, bytes) {
+  const tmpPath = await writeStagedTempFile(targetPath, bytes);
+  try {
+    await fs5.rename(tmpPath, targetPath);
+  } catch (error) {
+    await fs5.rm(tmpPath, { force: true }).catch(() => {
+    });
+    throw error;
+  }
+}
+function isSafeManagedRelPath(projectRoot, relPath) {
+  if (typeof relPath !== "string" || !relPath.trim() || path9.isAbsolute(relPath)) return false;
+  const normalized = relPath.replaceAll("\\", "/");
+  if (!MANAGED_UPGRADE_FILES.has(normalized)) return false;
+  const root = path9.resolve(projectRoot);
+  const resolved = path9.resolve(root, normalized);
+  return resolved.startsWith(`${root}${path9.sep}`);
+}
+function isPathInsideOrEqual(candidate, rootDir) {
+  const rel = path9.relative(rootDir, candidate);
+  return rel === "" || !rel.startsWith("..") && !path9.isAbsolute(rel);
+}
+async function resolveRealPathWithMissingAncestors(targetPath, { label = "输出路径", errorCode, exitCode } = {}) {
+  const abs = path9.resolve(targetPath);
+  const missingSegments = [];
+  let cursor = abs;
+  while (true) {
+    let stat;
+    try {
+      stat = await fs5.lstat(cursor);
+    } catch (error) {
+      if (error?.code === "ELOOP") {
+        throw new KeelCreateError(`${label} 包含符号链接循环 (ELOOP)，已拒绝写入: ${targetPath}`, {
+          code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+          exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS,
+          hint: "请改用目标项目外部、无符号链接循环的新文件路径"
+        });
+      }
+      if (error?.code === "ENOTDIR") {
+        throw new KeelCreateError(`${label} 的父路径包含非目录节点，无法创建输出文件: ${targetPath}`, {
+          code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+          exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS,
+          hint: "请检查父目录路径是否为有效目录"
+        });
+      }
+      if (error?.code === "ENOENT") {
+        const parent = path9.dirname(cursor);
+        if (parent === cursor) return abs;
+        missingSegments.push(path9.basename(cursor));
+        cursor = parent;
+        continue;
+      }
+      throw new KeelCreateError(
+        `无法访问 ${label} (${targetPath}): ${error instanceof Error ? error.message : String(error)}`,
+        {
+          code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+          exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+        }
+      );
+    }
+    if (missingSegments.length > 0) {
+      let ancestorStat;
+      try {
+        ancestorStat = await fs5.stat(cursor);
+      } catch (error) {
+        if (error?.code === "ELOOP") {
+          throw new KeelCreateError(`${label} 的祖先路径存在符号链接循环 (ELOOP): ${targetPath}`, {
+            code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+            exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+          });
+        }
+        if (error?.code === "ENOENT") {
+          throw new KeelCreateError(`${label} 的父路径包含悬空符号链接，已拒绝创建目录: ${targetPath}`, {
+            code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+            exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+          });
+        }
+        throw new KeelCreateError(
+          `无法解析 ${label} 父目录 (${targetPath}): ${error instanceof Error ? error.message : String(error)}`,
+          {
+            code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+            exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+          }
+        );
+      }
+      if (!ancestorStat.isDirectory()) {
+        throw new KeelCreateError(`${label} 的父路径不是目录，已拒绝写入: ${targetPath}`, {
+          code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+          exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+        });
+      }
+    }
+    let realCursor;
+    try {
+      realCursor = await fs5.realpath(cursor);
+    } catch (error) {
+      if (error?.code === "ELOOP") {
+        throw new KeelCreateError(`${label} 存在符号链接循环 (ELOOP): ${targetPath}`, {
+          code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+          exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+        });
+      }
+      if (stat.isSymbolicLink() && error?.code === "ENOENT") {
+        const linkTarget = await fs5.readlink(cursor).catch(() => null);
+        if (linkTarget) {
+          const resolvedLink = path9.resolve(path9.dirname(cursor), linkTarget);
+          const parentReal = await fs5.realpath(path9.dirname(resolvedLink)).catch(() => path9.dirname(resolvedLink));
+          realCursor = path9.join(parentReal, path9.basename(resolvedLink));
+        } else {
+          realCursor = cursor;
+        }
+      } else {
+        throw new KeelCreateError(
+          `无法解析 ${label} 真实路径 (${targetPath}): ${error instanceof Error ? error.message : String(error)}`,
+          {
+            code: errorCode || "INVALID_UPGRADE_OUTPUT_PATH",
+            exitCode: exitCode ?? EXIT_CODES.INVALID_ARGUMENTS
+          }
+        );
+      }
+    }
+    return missingSegments.length > 0 ? path9.join(realCursor, ...missingSegments.reverse()) : realCursor;
+  }
+}
+async function assertSafeUpgradeArtifactPath(outPath, projectRoot, options = {}) {
+  const {
+    label = "输出路径",
+    errorCode = "INVALID_UPGRADE_OUTPUT_PATH",
+    exitCode = EXIT_CODES.INVALID_ARGUMENTS
+  } = options;
+  if (typeof outPath !== "string" || !outPath.trim() || /[\0\r\n]/.test(outPath)) {
+    throw new KeelCreateError(`${label} 不能为空或包含非法控制字符`, {
+      code: errorCode,
+      exitCode,
+      hint: "请指定位于目标项目目录外部的新 JSON 文件路径"
+    });
+  }
+  const trimmed = outPath.trim();
+  const absPath = path9.resolve(trimmed);
+  const absProjectRoot = path9.resolve(projectRoot);
+  const canonicalProjectRoot = await fs5.realpath(absProjectRoot).catch(() => absProjectRoot);
+  let targetLstat = null;
+  try {
+    targetLstat = await fs5.lstat(absPath);
+  } catch (error) {
+    if (error?.code === "ELOOP") {
+      throw new KeelCreateError(`${label} 存在符号链接循环 (ELOOP)，已拒绝写入: ${trimmed}`, {
+        code: errorCode,
+        exitCode,
+        hint: "请改用目标项目外部、无符号链接循环的新文件路径"
+      });
+    }
+    if (error?.code === "ENOTDIR") {
+      throw new KeelCreateError(`${label} 的父路径包含非目录节点，已拒绝写入: ${trimmed}`, {
+        code: errorCode,
+        exitCode,
+        hint: "请指定有效的目录与新文件名"
+      });
+    }
+    if (error?.code !== "ENOENT") {
+      throw new KeelCreateError(
+        `无法访问 ${label} (${trimmed}): ${error instanceof Error ? error.message : String(error)}`,
+        {
+          code: errorCode,
+          exitCode
+        }
+      );
+    }
+  }
+  const canonicalPath = await resolveRealPathWithMissingAncestors(absPath, { label, errorCode, exitCode });
+  if (isPathInsideOrEqual(canonicalPath, canonicalProjectRoot) || isPathInsideOrEqual(absPath, absProjectRoot)) {
+    throw new KeelCreateError(`禁止将 ${label} 写入目标项目目录内部（保护项目业务文件、清单与锁文件）: ${trimmed}`, {
+      code: errorCode,
+      exitCode,
+      hint: "请将计划或回滚日志输出到目标项目外部目录（如独立报告目录或系统临时目录）"
+    });
+  }
+  if (targetLstat) {
+    if (targetLstat.isSymbolicLink()) {
+      throw new KeelCreateError(`禁止通过符号链接写入 ${label}，已拒绝覆盖: ${trimmed}`, {
+        code: errorCode,
+        exitCode,
+        hint: "请改用新的普通文件路径，切勿指向符号链接"
+      });
+    }
+    if (targetLstat.isDirectory()) {
+      throw new KeelCreateError(`${label} 目标是已存在的目录，请指定新文件路径: ${trimmed}`, {
+        code: errorCode,
+        exitCode,
+        hint: "例如指定为 <外部报告目录>/upgrade-plan.json"
+      });
+    }
+    throw new KeelCreateError(`${label} 目标文件已存在，已拒绝覆盖以保护已有输出: ${trimmed}`, {
+      code: errorCode,
+      exitCode,
+      hint: "请更换新的输出文件名或先手动归档/移除旧文件"
+    });
+  }
+  return { absPath, canonicalPath, canonicalProjectRoot };
+}
+async function writeUpgradeArtifactExclusive(outPath, content, projectRoot, options = {}) {
+  const {
+    label = "输出路径",
+    errorCode = "INVALID_UPGRADE_OUTPUT_PATH",
+    exitCode = EXIT_CODES.INVALID_ARGUMENTS
+  } = options;
+  const { absPath, canonicalProjectRoot } = await assertSafeUpgradeArtifactPath(outPath, projectRoot, {
+    label,
+    errorCode,
+    exitCode
+  });
+  const parentDir = path9.dirname(absPath);
+  await fs5.mkdir(parentDir, { recursive: true });
+  const realParent = await fs5.realpath(parentDir);
+  const realTarget = path9.join(realParent, path9.basename(absPath));
+  if (isPathInsideOrEqual(realTarget, canonicalProjectRoot)) {
+    throw new KeelCreateError(`禁止将 ${label} 写入目标项目目录内部: ${outPath}`, {
+      code: errorCode,
+      exitCode
+    });
+  }
+  try {
+    await fs5.writeFile(absPath, content, { flag: "wx" });
+  } catch (error) {
+    if (error?.code === "EEXIST") {
+      throw new KeelCreateError(`${label} 目标文件已存在，已拒绝覆盖以保护已有输出: ${outPath}`, {
+        code: errorCode,
+        exitCode,
+        hint: "请更换新的输出文件名后再试"
+      });
+    }
+    throw new KeelCreateError(
+      `无法写入 ${label} (${absPath}): ${error instanceof Error ? error.message : String(error)}`,
+      {
+        code: errorCode,
+        exitCode: EXIT_CODES.SCAFFOLD_FAILED
+      }
+    );
+  }
+  return absPath;
+}
+function parseTargetSpecs(raw) {
+  if (!raw || !String(raw).trim()) return {};
+  const result = {};
+  for (const part of String(raw).split(",").map((s) => s.trim()).filter(Boolean)) {
+    const lastAt = part.lastIndexOf("@");
+    if (lastAt <= 0 || lastAt === part.length - 1) {
+      throw new KeelCreateError(`--targets 参数格式无效: "${part}"，应为 <包名>@<精确版本>`, {
+        code: "INVALID_TARGET_SPEC",
+        exitCode: EXIT_CODES.INVALID_ARGUMENTS
+      });
+    }
+    const name = part.slice(0, lastAt).trim();
+    const version = part.slice(lastAt + 1).trim();
+    if (!name.startsWith("@keel-ui/") || !(0, import_valid3.default)(version) || version.includes("-")) {
+      throw new KeelCreateError(
+        `--targets 仅支持 @keel-ui/* 的稳定精确 SemVer 版本，收到: "${part}"（禁止静默回退到 latest 或预发布）`,
+        {
+          code: "UNSUPPORTED_TARGET_SPEC",
+          exitCode: EXIT_CODES.INVALID_ARGUMENTS
+        }
+      );
+    }
+    result[name] = (0, import_valid3.default)(version);
+  }
+  return result;
+}
+function classifyUpgradePath({ name, fromSpec, status }) {
+  if (RETIRED_V2_PACKAGES.has(name)) {
+    return {
+      path: "major-migration",
+      tool: "@keel-ui/codemod",
+      reason: `${name} 已在 v3 退役，请运行 npx @keel-ui/codemod v2-to-v3 并按人工清单迁移`
+    };
+  }
+  const parsed = parseVersionSpec(fromSpec);
+  if (!parsed.isStandard) {
+    return {
+      path: "unsupported",
+      tool: "manual",
+      reason: `声明 "${fromSpec}" 不是标准 ^ / ~ / 精确版本（如 workspace:/catalog:/latest/复合范围），禁止静默回退到 latest`
+    };
+  }
+  if (parsed.version.includes("-")) {
+    return {
+      path: "unsupported",
+      tool: "manual",
+      reason: `声明 "${fromSpec}" 为预发布版本，需人工确认兼容矩阵后升级`
+    };
+  }
+  if (status === "blocked") {
+    return {
+      path: "major-migration",
+      tool: "@keel-ui/codemod",
+      reason: "目标版本跨主版本或存在 peer 依赖冲突，需走独立迁移/人工确认流程"
+    };
+  }
+  return {
+    path: "patch-or-minor",
+    tool: "@keel-ui/create",
+    reason: "同主版本标准 SemVer 升级，仅更新依赖清单与锁文件，业务源码零修改"
+  };
+}
+async function collectUnsupportedAndRetired(projectRoot) {
+  const unsupported = [];
+  const retired = [];
+  for (const relPath of ["package.json", "packages/package.json"]) {
+    const absPath = path9.join(projectRoot, relPath);
+    if (!await pathExists(absPath)) continue;
+    const json = JSON.parse(await fs5.readFile(absPath, "utf8"));
+    for (const section of ["dependencies", "devDependencies"]) {
+      for (const [name, spec] of Object.entries(json[section] || {})) {
+        if (!name.startsWith("@keel-ui/")) continue;
+        const rawSpec = String(spec);
+        if (RETIRED_V2_PACKAGES.has(name)) {
+          retired.push({
+            name,
+            file: relPath,
+            section,
+            from: rawSpec,
+            ...classifyUpgradePath({ name, fromSpec: rawSpec })
+          });
+          continue;
+        }
+        const parsed = parseVersionSpec(rawSpec);
+        if (!parsed.isStandard || parsed.version.includes("-")) {
+          unsupported.push({
+            name,
+            file: relPath,
+            section,
+            from: rawSpec,
+            status: "unsupported",
+            ...classifyUpgradePath({ name, fromSpec: rawSpec })
+          });
+        }
+      }
+    }
+  }
+  return { unsupported, retired };
+}
+async function collectTemplateStructureHints(projectRoot) {
+  const hints = [];
+  const hasMeta = await pathExists(path9.join(projectRoot, ".keel-template.json"));
+  const present = [];
+  const missing = [];
+  for (const rel of TEMPLATE_STRUCTURE_FILES) {
+    if (await pathExists(path9.join(projectRoot, rel))) present.push(rel);
+    else missing.push(rel);
+  }
+  if (!hasMeta) {
+    hints.push("未检测到 .keel-template.json；若需同步模板结构变更，请与 vue3-template 人工比对，切勿整仓覆盖");
+  }
+  return { hasTemplateMetadata: hasMeta, presentFiles: present, missingFiles: missing, advisories: hints };
+}
+var VALID_DOCTOR_VERDICTS = /* @__PURE__ */ new Set(["HEALTHY", "WARNINGS", "ACTION_REQUIRED"]);
+var SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
+var FLEET_PROJECT_ID_HASH8_RE = /^[a-f0-9]{8}$/;
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function sanitizeDoctorProjectIdBase(raw) {
+  return String(raw || "project").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "project";
+}
+function parseDoctorProjectId(projectId) {
+  if (typeof projectId !== "string" || !projectId.trim()) {
+    return { prefix: null, hash8: null };
+  }
+  const trimmed = projectId.trim();
+  const idx = trimmed.lastIndexOf("#");
+  if (idx <= 0) {
+    return { prefix: trimmed, hash8: null };
+  }
+  const prefix = trimmed.slice(0, idx);
+  const suffix = trimmed.slice(idx + 1);
+  return {
+    prefix,
+    hash8: FLEET_PROJECT_ID_HASH8_RE.test(suffix) ? suffix : null
+  };
+}
+async function verifyDoctorReportFreshness(projectRoot, doctorReport, currentDigests) {
+  if (doctorReport === void 0) return null;
+  if (!isPlainObject(doctorReport)) {
+    throw new PlanMismatchError(
+      "传入的 3.4 体检报告格式无效，必须为非空 JSON 对象",
+      "请先运行 pnpm doctor:fleet --project <目录> --json 重新生成 3.4 体检报告",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  const absRoot = path9.resolve(projectRoot);
+  const canonicalRoot = await fs5.realpath(absRoot).catch(() => absRoot);
+  let rootName = null;
+  try {
+    const parsedPkg = JSON.parse(await fs5.readFile(path9.join(absRoot, "package.json"), "utf8"));
+    if (typeof parsedPkg?.name === "string" && parsedPkg.name.trim()) {
+      rootName = parsedPkg.name.trim();
+    }
+  } catch {
+  }
+  const allowedNames = new Set([rootName, path9.basename(absRoot), path9.basename(canonicalRoot)].filter(Boolean));
+  const allowedSanitizedBases = new Set([...allowedNames].map(sanitizeDoctorProjectIdBase));
+  const expectedHashes = /* @__PURE__ */ new Set([
+    sha256Buffer(Buffer.from(canonicalRoot, "utf8")).slice(0, 8),
+    sha256Buffer(Buffer.from(absRoot, "utf8")).slice(0, 8)
+  ]);
+  let entry;
+  const isFleetReport = doctorReport.mode === "fleet" || Object.prototype.hasOwnProperty.call(doctorReport, "projects");
+  if (isFleetReport) {
+    if (doctorReport.mode !== "fleet" || !Array.isArray(doctorReport.projects) || doctorReport.projects.length === 0) {
+      throw new PlanMismatchError(
+        '传入的 3.4 体检汇总结构无效：必须包含 mode="fleet" 与非空 projects 数组',
+        "请重新运行 pnpm doctor:fleet 生成有效的 3.4 体检报告",
+        "DOCTOR_REPORT_INVALID"
+      );
+    }
+    if (doctorReport.projects.some((item) => !isPlainObject(item))) {
+      throw new PlanMismatchError(
+        "传入的 3.4 体检汇总包含非对象项目条目",
+        "请重新运行 pnpm doctor:fleet 生成有效的 3.4 体检报告",
+        "DOCTOR_REPORT_INVALID"
+      );
+    }
+    const exactIdMatches = doctorReport.projects.filter((p) => {
+      const { hash8 } = parseDoctorProjectId(p.projectId);
+      return Boolean(hash8 && expectedHashes.has(hash8));
+    });
+    if (exactIdMatches.length > 1) {
+      throw new PlanMismatchError(
+        `传入的 3.4 体检汇总中存在 ${exactIdMatches.length} 条重复的当前项目 projectId 记录，存在匹配歧义`,
+        "请重新为当前项目生成去重后的 3.4 体检报告",
+        "DOCTOR_PROJECT_AMBIGUOUS"
+      );
+    }
+    if (exactIdMatches.length === 1) {
+      entry = exactIdMatches[0];
+    } else {
+      const nameMatches = doctorReport.projects.filter((p) => {
+        const entryName = typeof p.name === "string" && p.name.trim() ? p.name.trim() : null;
+        if (entryName && allowedNames.has(entryName)) return true;
+        const { prefix } = parseDoctorProjectId(p.projectId);
+        return Boolean(!entryName && prefix && allowedSanitizedBases.has(prefix));
+      });
+      if (nameMatches.length === 0) {
+        throw new PlanMismatchError(
+          "传入的 3.4 体检汇总中未匹配到当前项目，已拒绝使用其他工程的体检报告",
+          "请确认体检报告包含当前项目，或重新运行 pnpm doctor:fleet --project <当前项目> --json",
+          "DOCTOR_PROJECT_NOT_FOUND"
+        );
+      }
+      if (nameMatches.length > 1) {
+        const matchedIds = nameMatches.map((p) => p.projectId || p.name || "(unnamed)").join(", ");
+        throw new PlanMismatchError(
+          `传入的 3.4 体检汇总中存在 ${nameMatches.length} 个同名项目匹配歧义 (${matchedIds})，无法唯一确定当前工程`,
+          "请使用包含真实路径 projectId 的最新体检报告，或针对当前项目单独生成体检报告",
+          "DOCTOR_PROJECT_AMBIGUOUS"
+        );
+      }
+      const candidate = nameMatches[0];
+      const { hash8 } = parseDoctorProjectId(candidate.projectId);
+      if (hash8 && !expectedHashes.has(hash8)) {
+        throw new PlanMismatchError(
+          `体检报告项目指纹 (${candidate.projectId}) 与当前项目路径不一致，属于其他路径下的同名工程`,
+          "请针对当前项目目录重新运行 pnpm doctor:fleet --project <目录> --json",
+          "DOCTOR_PROJECT_MISMATCH"
+        );
+      }
+      entry = candidate;
+    }
+  } else {
+    entry = doctorReport;
+    const entryName = typeof entry.name === "string" && entry.name.trim() ? entry.name.trim() : null;
+    const entryProjectId = typeof entry.projectId === "string" && entry.projectId.trim() ? entry.projectId.trim() : null;
+    if (!entryName && !entryProjectId) {
+      throw new PlanMismatchError(
+        "传入的单项目 3.4 体检报告缺少项目身份字段（name 或 projectId）",
+        "请使用 pnpm doctor:fleet --project <目录> --json 生成包含项目身份与 inputDigests 的 3.4 体检报告",
+        "DOCTOR_REPORT_INVALID"
+      );
+    }
+    if (entryName && !allowedNames.has(entryName)) {
+      throw new PlanMismatchError(
+        `体检报告项目名 "${entryName}" 与当前工程不匹配，已拒绝使用错误工程报告`,
+        "请针对当前项目重新生成 3.4 体检报告",
+        "DOCTOR_PROJECT_MISMATCH"
+      );
+    }
+    if (entryProjectId) {
+      const { prefix, hash8 } = parseDoctorProjectId(entryProjectId);
+      if (prefix && !allowedSanitizedBases.has(prefix)) {
+        throw new PlanMismatchError(
+          `体检报告 projectId "${entryProjectId}" 与当前工程不匹配，已拒绝使用错误工程报告`,
+          "请针对当前项目重新生成 3.4 体检报告",
+          "DOCTOR_PROJECT_MISMATCH"
+        );
+      }
+      if (hash8 && !expectedHashes.has(hash8)) {
+        throw new PlanMismatchError(
+          `体检报告 projectId 路径指纹 "${entryProjectId}" 与当前项目路径不一致，属于其他路径下的同名工程`,
+          "请针对当前项目重新生成 3.4 体检报告",
+          "DOCTOR_PROJECT_MISMATCH"
+        );
+      }
+    }
+  }
+  if (typeof entry.verdict !== "string" || !VALID_DOCTOR_VERDICTS.has(entry.verdict)) {
+    throw new PlanMismatchError(
+      `3.4 体检报告缺少合法结论 verdict（期望 HEALTHY / WARNINGS / ACTION_REQUIRED，收到: ${String(entry.verdict)}）`,
+      "请先运行 pnpm doctor:fleet --project <目录> --json 生成完整 3.4 体检报告",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  if (typeof entry.incomplete !== "boolean") {
+    throw new PlanMismatchError(
+      "3.4 体检报告缺少布尔字段 incomplete，无法判断是否降级或缺失证据",
+      "请使用标准 3.4 体检报告 JSON，不要手工删减关键摘要字段",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  if (!isPlainObject(entry.summary) || !Number.isInteger(entry.summary.error) || entry.summary.error < 0 || !Number.isInteger(entry.summary.warn) || entry.summary.warn < 0 || entry.summary.unknown !== void 0 && (!Number.isInteger(entry.summary.unknown) || entry.summary.unknown < 0) || entry.summary.info !== void 0 && (!Number.isInteger(entry.summary.info) || entry.summary.info < 0)) {
+    throw new PlanMismatchError(
+      "3.4 体检报告缺少合法的 summary 计数字段（error/warn 必须为非负整数）",
+      "请重新运行 pnpm doctor:fleet 生成标准 3.4 体检报告",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  if ((entry.summary.error > 0 || entry.incomplete) && entry.verdict === "HEALTHY") {
+    throw new PlanMismatchError(
+      "3.4 体检报告摘要自相矛盾：存在 error 或 incomplete=true 但 verdict 声称为 HEALTHY",
+      "请重新运行 pnpm doctor:fleet 生成未经篡改的体检报告",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  if (!isPlainObject(entry.inputDigests)) {
+    throw new PlanMismatchError(
+      "3.4 体检报告缺少 inputDigests 文件摘要对象，无法核验报告时效性",
+      "请使用 pnpm doctor:fleet --project <目录> --json 生成含 inputDigests 的 3.4 体检报告",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  const trackedRels = ["package.json", "packages/package.json", "pnpm-lock.yaml"];
+  const recorded = entry.inputDigests;
+  const stale = [];
+  const missingDigests = [];
+  for (const rel of trackedRels) {
+    const hasKey = Object.prototype.hasOwnProperty.call(recorded, rel);
+    const actualDigest = currentDigests[rel];
+    if (hasKey) {
+      const expectedHash = recorded[rel];
+      if (expectedHash !== null && (typeof expectedHash !== "string" || !SHA256_HEX_RE.test(expectedHash))) {
+        throw new PlanMismatchError(
+          `3.4 体检报告中 inputDigests["${rel}"] 格式无效，必须为 64 位 SHA-256 或 null`,
+          "请重新运行 pnpm doctor:fleet 生成有效体检报告",
+          "DOCTOR_REPORT_INVALID"
+        );
+      }
+      const actualHash = actualDigest?.sha256 ?? null;
+      if (expectedHash !== actualHash) {
+        stale.push(rel);
+      }
+    } else if (actualDigest?.exists) {
+      missingDigests.push(rel);
+    }
+  }
+  if (stale.length > 0) {
+    throw new PlanMismatchError(
+      `3.4 体检报告已过期，以下文件自体检后发生变化: ${stale.join(", ")}`,
+      "请先重新运行 keel-skills doctor / pnpm doctor:fleet 再生成升级计划",
+      "DOCTOR_REPORT_STALE"
+    );
+  }
+  if (missingDigests.length > 0) {
+    throw new PlanMismatchError(
+      `3.4 体检报告缺少当前工程关键文件的 inputDigests 摘要: ${missingDigests.join(", ")}`,
+      "请重新运行 pnpm doctor:fleet --project <目录> --json 生成完整摘要后再试",
+      "DOCTOR_REPORT_INVALID"
+    );
+  }
+  return {
+    projectId: entry.projectId || null,
+    verdict: entry.verdict,
+    incomplete: entry.incomplete,
+    errorCount: entry.summary.error,
+    warnCount: entry.summary.warn
+  };
+}
+function signUpgradePlan(payload) {
+  const clone = { ...payload };
+  delete clone.planHash;
+  return computePlanHash(clone);
+}
+function evaluateUpgradePlanBlockers(plan) {
+  const reasons = [];
+  if (!plan || typeof plan !== "object") {
+    return { blocked: true, reasons: ["升级计划对象无效"] };
+  }
+  for (const u of plan.updates || []) {
+    if (u.status === "blocked" || u.status === "failed") {
+      const detail = u.metadataStatus ? ` (${u.metadataStatus})` : "";
+      reasons.push(`${u.name} [${u.file}] 状态为 ${u.status}${detail}: ${u.reason || "不满足同主版本或 peer 约束"}`);
+    }
+  }
+  for (const m of plan.paths?.majorMigration || []) {
+    const label = `${m.name}${m.file ? ` [${m.file}]` : ""}`;
+    const msg = `${label} 需要跨大版本或退役包迁移: ${m.reason || "请先运行 npx @keel-ui/codemod v2-to-v3"}`;
+    if (!reasons.includes(msg)) {
+      reasons.push(msg);
+    }
+  }
+  if (plan.doctorSummary?.verdict === "ACTION_REQUIRED" || (plan.doctorSummary?.errorCount ?? 0) > 0) {
+    reasons.push(
+      `关联体检报告结论为 ACTION_REQUIRED（error=${plan.doctorSummary?.errorCount ?? 0}），请先修复体检阻断项再升级`
+    );
+  }
+  if (Array.isArray(plan.blockReasons)) {
+    for (const r of plan.blockReasons) {
+      if (r && !reasons.includes(r)) reasons.push(r);
+    }
+  }
+  if (plan.riskLevel === "blocked" && reasons.length === 0) {
+    reasons.push("升级计划风险等级为 blocked，拒绝自动应用");
+  }
+  return {
+    blocked: reasons.length > 0 || plan.riskLevel === "blocked",
+    reasons
+  };
+}
+function isUpgradePlanBlocked(plan) {
+  return evaluateUpgradePlanBlockers(plan).blocked;
+}
+async function createUpgradePlan(projectRoot, options = {}) {
+  const absRoot = path9.resolve(projectRoot);
+  const {
+    targetVersions = null,
+    packagesFilter = null,
+    doctorReport = void 0,
+    offline = false,
+    fetchImpl = globalThis.fetch,
+    env = process.env,
+    onProgress = () => void 0
+  } = options;
+  const trackedFiles = ["package.json", "packages/package.json", "pnpm-lock.yaml"];
+  const inputDigests = {};
+  for (const rel of trackedFiles) {
+    inputDigests[rel] = await computeFileDigest(path9.join(absRoot, rel));
+  }
+  if (!inputDigests["package.json"].exists) {
+    throw new KeelCreateError("目标目录缺少 package.json，无法生成升级计划", {
+      code: "INVALID_UPGRADE_PROJECT",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS
+    });
+  }
+  const doctorSummary = await verifyDoctorReportFreshness(absRoot, doctorReport, inputDigests);
+  const { unsupported, retired } = await collectUnsupportedAndRetired(absRoot);
+  const templateStructure = await collectTemplateStructureHints(absRoot);
+  const hasPinnedTargets = Boolean(targetVersions && Object.keys(targetVersions).length > 0);
+  const targetSource = hasPinnedTargets ? "pinned-override" : "registry";
+  const registry = redactUrl(await resolveProjectRegistry(absRoot, env));
+  const syncRes = await syncDependencies(absRoot, {
+    dryRun: true,
+    offline,
+    fetchImpl,
+    env,
+    onProgress,
+    targetVersions: hasPinnedTargets ? targetVersions : null,
+    packagesFilter: hasPinnedTargets ? new Set(Object.keys(targetVersions)) : packagesFilter
+  });
+  if (offline && hasPinnedTargets) {
+    syncRes.warnings.push("离线指定目标版本模式未联网拉取远端 peerDependencies 元数据，应用前请结合 3.3 兼容矩阵核对");
+  }
+  if (hasPinnedTargets) {
+    const seen = new Set(syncRes.updates.map((u) => u.name));
+    const retiredSet = new Set(retired.map((r) => r.name));
+    const unsupportedSet = new Set(unsupported.map((u) => u.name));
+    for (const [pkg, ver] of Object.entries(targetVersions)) {
+      if (unsupportedSet.has(pkg)) {
+        throw new KeelCreateError(`目标包 ${pkg}@${ver} 在项目中使用了不受支持的非标准声明，禁止静默升级`, {
+          code: "UNSUPPORTED_TARGET_SPEC",
+          exitCode: EXIT_CODES.INVALID_ARGUMENTS
+        });
+      }
+      if (!seen.has(pkg) && !retiredSet.has(pkg)) {
+        syncRes.warnings.push(`指定目标包 ${pkg}@${ver} 未在项目 package.json / packages/package.json 中声明，已跳过`);
+      }
+    }
+  }
+  const enrichedUpdates = syncRes.updates.map((u) => {
+    const pathInfo = classifyUpgradePath({ name: u.name, fromSpec: u.from, status: u.status });
+    return {
+      ...u,
+      layer: u.layer || classifyKeelPackage(u.name),
+      registry: u.registry ? redactUrl(u.registry) : registry,
+      targetSource,
+      upgradePath: pathInfo.path,
+      tool: pathInfo.tool,
+      reason: pathInfo.reason
+    };
+  });
+  const planned = enrichedUpdates.filter((u) => u.status === "planned");
+  const blocked = enrichedUpdates.filter((u) => u.status === "blocked" || u.status === "failed");
+  const changedManifests = [...new Set(planned.map((u) => u.file))].sort();
+  const expectedFiles = changedManifests.length > 0 ? [...changedManifests, "pnpm-lock.yaml"] : [];
+  const majorMigration = [
+    ...blocked.filter((u) => u.upgradePath === "major-migration").map((u) => ({ name: u.name, file: u.file, from: u.from, to: u.to, reason: u.reason })),
+    ...retired
+  ];
+  const doctorBlocked = doctorSummary?.verdict === "ACTION_REQUIRED" || (doctorSummary?.errorCount ?? 0) > 0;
+  const hasEngineering = planned.some((u) => u.layer === "engineering");
+  const hasUi = planned.some((u) => u.layer === "ui");
+  let riskLevel = "none";
+  if (blocked.length > 0 || retired.length > 0 || doctorBlocked) riskLevel = "blocked";
+  else if (doctorSummary?.incomplete) riskLevel = "high";
+  else if (hasEngineering || hasUi) riskLevel = hasEngineering ? "medium" : "low";
+  else if (unsupported.length > 0) riskLevel = "low";
+  const blockReasons = evaluateUpgradePlanBlockers({
+    riskLevel: blocked.length > 0 || retired.length > 0 || doctorBlocked ? "blocked" : riskLevel,
+    updates: enrichedUpdates,
+    paths: { majorMigration },
+    doctorSummary
+  }).reasons;
+  if (retired.length > 0) {
+    for (const r of retired) {
+      const msg = `检测到已退役 v2 包 ${r.name} (${r.file}: ${r.from})，已阻断局部自动升级，请先运行 npx @keel-ui/codemod v2-to-v3`;
+      if (!syncRes.warnings.includes(msg)) syncRes.warnings.push(msg);
+    }
+  }
+  const verifyCommands = ["pnpm install --frozen-lockfile", "pnpm verify", "pnpm test", "pnpm build"];
+  if (hasEngineering) verifyCommands.push("pnpm test:browser");
+  const payload = {
+    version: UPGRADE_PLAN_VERSION,
+    projectRoot: absRoot,
+    targetSource,
+    registry,
+    doctorSummary,
+    riskLevel,
+    blockReasons,
+    paths: {
+      patchOrMinor: planned.map((u) => ({ name: u.name, file: u.file, from: u.from, to: u.to, layer: u.layer })),
+      majorMigration,
+      templateStructure,
+      unsupported
+    },
+    updates: enrichedUpdates,
+    warnings: syncRes.warnings,
+    expectedFiles,
+    lockfileImpact: changedManifests.length > 0 ? "regenerate-pnpm-lock-with-strict-peers" : "unchanged",
+    inputDigests,
+    manualChecks: [
+      ...hasEngineering ? ["升级涉及工程基础包，请核对 packages/vite.config.ts 自定义代理与端口未被改动，并在根目录执行 pnpm build"] : [],
+      ...retired.length ? ["存在已退役 v2 包，请先运行 npx @keel-ui/codemod v2-to-v3 --dry-run"] : [],
+      ...unsupported.length ? ["存在非标准依赖声明，需人工评估升级范围"] : [],
+      ...doctorSummary?.incomplete ? ["关联体检报告存在未完成/降级项，升级前请补齐缺失证据"] : []
+    ],
+    recoveryPlan: {
+      strategy: "byte-exact-journal-rollback",
+      ownedFilesOnly: expectedFiles,
+      guarantees: [
+        "仅恢复本轮实际写入且写后未被外部改写的文件（基于原始字节、WAL 预期哈希与写后 SHA-256 校验）",
+        "锁文件在临时隔离目录生成，结合同项目事务锁、WAL 落盘后替换前二次校验与多文件已提交哈希复核缩小并发冲突窗口（普通 rename 仅保证单文件不截断而非绝对并发安全），冲突时保护用户修改并输出恢复报告，严禁执行 git reset",
+        "若升级后构建或验收失败，先用 --rollback-upgrade <journal.json> --dry-run 预览，再加 --yes 精确回滚"
+      ]
+    },
+    verifyCommands
+  };
+  return {
+    ...payload,
+    planHash: signUpgradePlan(payload)
+  };
+}
+async function verifyUpgradePlan(plan) {
+  if (!plan || typeof plan !== "object" || plan.version !== UPGRADE_PLAN_VERSION) {
+    throw new PlanMismatchError(
+      `升级计划版本不受支持 (version: ${String(plan?.version)})，当前仅支持 ${UPGRADE_PLAN_VERSION}`,
+      "请重新执行 --upgrade <dir> --upgrade-plan-out <file> 生成计划",
+      "UPGRADE_PLAN_INVALID"
+    );
+  }
+  const expectedHash = signUpgradePlan(plan);
+  if (!plan.planHash || expectedHash !== plan.planHash) {
+    throw new PlanMismatchError("升级计划签名不匹配，计划内容已被修改", "请重新生成升级计划", "UPGRADE_PLAN_TAMPERED");
+  }
+  const changed = [];
+  for (const [rel, recorded] of Object.entries(plan.inputDigests || {})) {
+    const current = await computeFileDigest(path9.join(plan.projectRoot, rel));
+    if (current.exists !== recorded.exists || current.sha256 !== recorded.sha256) {
+      changed.push(rel);
+    }
+  }
+  if (changed.length > 0) {
+    throw new PlanMismatchError(
+      `执行前检测到并行改动，升级计划已过期: ${changed.join(", ")}`,
+      "请重新生成升级计划，本次未写入任何文件",
+      "UPGRADE_PLAN_STALE"
+    );
+  }
+  return { ok: true };
+}
+async function rollbackUpgradeTransaction(journal, options = {}) {
+  const { dryRun = false } = options;
+  if (!journal || journal.version !== UPGRADE_JOURNAL_VERSION || !Array.isArray(journal.entries) || !journal.projectRoot) {
+    throw new KeelCreateError("回滚日志格式无效或版本不受支持", {
+      code: "INVALID_UPGRADE_JOURNAL",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS
+    });
+  }
+  if (dryRun) return restoreJournalEntries(journal, true);
+  const release = await acquireProjectUpgradeLock(journal.projectRoot, journal.planHash);
+  try {
+    return await restoreJournalEntries(journal, false);
+  } finally {
+    await release();
+  }
+}
+async function restoreJournalEntries(journal, dryRun) {
+  const restored = [];
+  const removed = [];
+  const alreadyClean = [];
+  const skippedModifiedByOther = [];
+  const skippedUnowned = [];
+  const errors = [];
+  for (const entry of journal.entries) {
+    const rel = entry?.relPath;
+    if (!entry?.owned) {
+      if (typeof rel === "string") skippedUnowned.push(rel);
+      continue;
+    }
+    if (!isSafeManagedRelPath(journal.projectRoot, rel)) {
+      errors.push({ file: String(rel ?? "(invalid)"), reason: "回滚日志包含越界或非受管文件路径，已拒绝触碰未知文件" });
+      continue;
+    }
+    const abs = path9.resolve(journal.projectRoot, rel);
+    const current = await computeFileDigest(abs);
+    if (entry.postHash !== null && entry.postHash !== void 0) {
+      if (current.exists === entry.existsBefore && current.sha256 === entry.preHash) {
+        alreadyClean.push(rel);
+        continue;
+      }
+      if (current.exists && current.sha256 !== entry.postHash) {
+        skippedModifiedByOther.push({ file: rel, reason: "文件在升级写入后被其他进程/用户修改，已保护不覆盖" });
+        continue;
+      }
+      if (!current.exists && entry.existsBefore) {
+        skippedModifiedByOther.push({ file: rel, reason: "文件在升级写入后被外部删除，需人工核对后恢复" });
+        continue;
+      }
+    } else {
+      if (current.exists === entry.existsBefore && current.sha256 === entry.preHash) {
+        alreadyClean.push(rel);
+        continue;
+      }
+      const hasVerifiedExpected = typeof entry.expectedPostHash === "string" && entry.expectedPostHash.length > 0 && current.exists && current.sha256 === entry.expectedPostHash;
+      if (!hasVerifiedExpected) {
+        skippedModifiedByOther.push({
+          file: rel,
+          reason: "升级进程中断期间缺少可验证的本轮写后哈希或文件已被外部修改，已保护不覆盖"
+        });
+        continue;
+      }
+    }
+    try {
+      if (entry.existsBefore) {
+        const bytes = Buffer.from(entry.originalBytesBase64 || "", "base64");
+        if (sha256Buffer(bytes) !== entry.preHash) {
+          errors.push({ file: rel, reason: "回滚日志内原始字节校验和损坏" });
+          continue;
+        }
+        if (!dryRun) {
+          await writeFileAtomic(abs, bytes);
+        }
+        restored.push(rel);
+      } else if (current.exists) {
+        const expectedCreatedHash = entry.postHash ?? entry.expectedPostHash ?? null;
+        if (expectedCreatedHash && current.sha256 === expectedCreatedHash) {
+          if (!dryRun) {
+            await fs5.unlink(abs);
+          }
+          removed.push(rel);
+        } else {
+          skippedModifiedByOther.push({ file: rel, reason: "新建文件在写后被外部修改，已保留" });
+        }
+      } else {
+        alreadyClean.push(rel);
+      }
+    } catch (error) {
+      errors.push({ file: rel, reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return {
+    ok: skippedModifiedByOther.length === 0 && errors.length === 0,
+    dryRun: Boolean(dryRun),
+    restored,
+    removed,
+    alreadyClean,
+    skippedModifiedByOther,
+    skippedUnowned,
+    errors
+  };
+}
+async function stageLockfileInIsolation(absRoot, targetManifestBytesMap, { spawnImpl, env }) {
+  const stageDir = await fs5.mkdtemp(path9.join(os3.tmpdir(), "keel-upgrade-lock-stage-"));
+  try {
+    for (const auxRel of ["pnpm-workspace.yaml", ".npmrc", "pnpm-lock.yaml"]) {
+      const src = path9.join(absRoot, auxRel);
+      const stat = await fs5.lstat(src).catch(() => null);
+      if (stat?.isFile()) {
+        const dst = path9.join(stageDir, auxRel);
+        await fs5.mkdir(path9.dirname(dst), { recursive: true });
+        await fs5.copyFile(src, dst);
+      }
+    }
+    for (const manifestRel of ["package.json", "packages/package.json"]) {
+      const dst = path9.join(stageDir, manifestRel);
+      if (targetManifestBytesMap.has(manifestRel)) {
+        await fs5.mkdir(path9.dirname(dst), { recursive: true });
+        await fs5.writeFile(dst, targetManifestBytesMap.get(manifestRel).nextBytes);
+      } else {
+        const src = path9.join(absRoot, manifestRel);
+        const stat = await fs5.lstat(src).catch(() => null);
+        if (stat?.isFile()) {
+          await fs5.mkdir(path9.dirname(dst), { recursive: true });
+          await fs5.copyFile(src, dst);
+        }
+      }
+    }
+    const ok = await tryRegenerateLockfile(stageDir, { spawnImpl, env });
+    const stagedLockPath = path9.join(stageDir, "pnpm-lock.yaml");
+    const lockStat = await fs5.lstat(stagedLockPath).catch(() => null);
+    if (!ok || !lockStat?.isFile()) {
+      return { ok: false, bytes: null };
+    }
+    const bytes = await fs5.readFile(stagedLockPath);
+    return { ok: true, bytes };
+  } finally {
+    await fs5.rm(stageDir, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+async function applyUpgradePlan(plan, options = {}) {
+  const {
+    dryRun = false,
+    spawnImpl = spawn4,
+    env = process.env,
+    onProgress = () => void 0,
+    journalPath = null,
+    onTransactionStage = null
+  } = options;
+  await verifyUpgradePlan(plan);
+  const blockers = evaluateUpgradePlanBlockers(plan);
+  if (blockers.blocked) {
+    throw new KeelCreateError(`升级计划存在阻断项，拒绝应用: ${blockers.reasons.join("；")}`, {
+      code: "UPGRADE_PLAN_BLOCKED",
+      exitCode: EXIT_CODES.SCAFFOLD_FAILED
+    });
+  }
+  const planned = (plan.updates || []).filter((u) => u.status === "planned");
+  if (planned.length === 0) {
+    return { ok: true, dryRun, applied: [], lockfile: "unchanged", journal: null, journalPath: null };
+  }
+  if (dryRun) {
+    return {
+      ok: true,
+      dryRun: true,
+      applied: [],
+      expectedFiles: plan.expectedFiles,
+      lockfile: "unchanged",
+      journal: null,
+      journalPath: null
+    };
+  }
+  const absRoot = path9.resolve(plan.projectRoot);
+  let explicitJournalPath = null;
+  if (journalPath !== null && journalPath !== void 0 && journalPath !== "") {
+    const validatedJournal = await assertSafeUpgradeArtifactPath(journalPath, absRoot, {
+      label: "--journal-out",
+      errorCode: "UPGRADE_JOURNAL_WRITE_FAILED",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS
+    });
+    explicitJournalPath = validatedJournal.absPath;
+  }
+  const releaseProjectLock = await acquireProjectUpgradeLock(absRoot, plan.planHash);
+  try {
+    await verifyUpgradePlan(plan);
+    const activeJournalPath = explicitJournalPath || path9.join(
+      os3.tmpdir(),
+      `keel-upgrade-recovery-${String(plan.planHash).slice(0, 12)}-${process.pid}-${Date.now()}-${crypto2.randomBytes(4).toString("hex")}.json`
+    );
+    const trackedRelFiles = [
+      .../* @__PURE__ */ new Set(["package.json", "packages/package.json", "pnpm-lock.yaml", ...plan.expectedFiles || []])
+    ];
+    const journal = {
+      version: UPGRADE_JOURNAL_VERSION,
+      projectRoot: absRoot,
+      planHash: plan.planHash,
+      status: "initializing",
+      entries: []
+    };
+    for (const rel of trackedRelFiles) {
+      if (!isSafeManagedRelPath(absRoot, rel)) {
+        throw new KeelCreateError(`升级计划包含非法预期文件路径: ${rel}`, {
+          code: "UPGRADE_PLAN_INVALID",
+          exitCode: EXIT_CODES.PLAN_MISMATCH
+        });
+      }
+      const abs = path9.join(absRoot, rel);
+      const digest = await computeFileDigest(abs);
+      const originalBytes = digest.exists ? await fs5.readFile(abs) : null;
+      journal.entries.push({
+        relPath: rel,
+        owned: false,
+        writeState: "unowned",
+        existsBefore: digest.exists,
+        preHash: digest.sha256,
+        expectedPostHash: null,
+        originalBytesBase64: originalBytes ? originalBytes.toString("base64") : null,
+        postHash: null
+      });
+    }
+    let journalInitialized = false;
+    const persistJournal = async (status) => {
+      journal.status = status;
+      const payloadBuf = Buffer.from(`${JSON.stringify(journal, null, 2)}
+`, "utf8");
+      try {
+        if (!journalInitialized) {
+          await writeUpgradeArtifactExclusive(activeJournalPath, payloadBuf, absRoot, {
+            label: "--journal-out",
+            errorCode: "UPGRADE_JOURNAL_WRITE_FAILED",
+            exitCode: EXIT_CODES.SCAFFOLD_FAILED
+          });
+          journalInitialized = true;
+        } else {
+          await writeFileAtomic(activeJournalPath, payloadBuf);
+        }
+      } catch (err) {
+        if (err instanceof KeelCreateError && err.code === "UPGRADE_JOURNAL_WRITE_FAILED") {
+          throw err;
+        }
+        throw new KeelCreateError(
+          `无法持久化写入升级恢复日志 (${activeJournalPath}): ${err instanceof Error ? err.message : String(err)}`,
+          {
+            code: "UPGRADE_JOURNAL_WRITE_FAILED",
+            exitCode: EXIT_CODES.SCAFFOLD_FAILED
+          }
+        );
+      }
+    };
+    const notifyStage = async (stage, extra = {}) => {
+      if (typeof onTransactionStage === "function") {
+        await onTransactionStage({ stage, journalPath: activeJournalPath, ...extra });
+      }
+    };
+    await persistJournal("initialized");
+    const manifestGroups = /* @__PURE__ */ new Map();
+    for (const u of planned) {
+      if (!manifestGroups.has(u.file)) manifestGroups.set(u.file, []);
+      manifestGroups.get(u.file).push(u);
+    }
+    const targetWrites = /* @__PURE__ */ new Map();
+    for (const [rel, items] of manifestGroups.entries()) {
+      const abs = path9.join(absRoot, rel);
+      const json = JSON.parse(await fs5.readFile(abs, "utf8"));
+      for (const item of items) {
+        if (json.dependencies && Object.prototype.hasOwnProperty.call(json.dependencies, item.name)) {
+          json.dependencies[item.name] = item.to;
+        }
+        if (json.devDependencies && Object.prototype.hasOwnProperty.call(json.devDependencies, item.name)) {
+          json.devDependencies[item.name] = item.to;
+        }
+      }
+      const nextBytes = Buffer.from(`${JSON.stringify(json, null, 2)}
+`, "utf8");
+      targetWrites.set(rel, { nextBytes, expectedPostHash: sha256Buffer(nextBytes) });
+    }
+    const inspectTransactionConsistency = async ({
+      targetRel = null,
+      includeCommitted = true,
+      includeOtherUncommitted = true
+    } = {}) => {
+      const uncommittedDrifted = [];
+      const committedDrifted = [];
+      for (const entry of journal.entries) {
+        if (entry.writeState === "written") {
+          if (!includeCommitted) continue;
+          const cur = await computeFileDigest(path9.join(absRoot, entry.relPath));
+          if (!cur.exists || cur.sha256 !== entry.postHash) {
+            committedDrifted.push(entry.relPath);
+          }
+          continue;
+        }
+        if (entry.relPath === targetRel || includeOtherUncommitted && !entry.owned) {
+          const cur = await computeFileDigest(path9.join(absRoot, entry.relPath));
+          if (cur.exists !== entry.existsBefore || cur.sha256 !== entry.preHash) {
+            uncommittedDrifted.push(entry.relPath);
+          }
+        }
+      }
+      return {
+        hasDrift: uncommittedDrifted.length > 0 || committedDrifted.length > 0,
+        uncommittedDrifted,
+        committedDrifted
+      };
+    };
+    const createConcurrentConflictError = (stageLabel, stageKey, targetFile, consistency) => {
+      const parts = [];
+      if (consistency.uncommittedDrifted.length > 0) {
+        parts.push(`待写/未提交文件已变更: ${consistency.uncommittedDrifted.join(", ")}`);
+      }
+      if (consistency.committedDrifted.length > 0) {
+        parts.push(`本轮已提交文件被外部修改: ${consistency.committedDrifted.join(", ")}`);
+      }
+      const err = new PlanMismatchError(
+        `${stageLabel}检测到外部并行改动，已中止提交并保护用户修改（${parts.join("；")}）`,
+        "请核对恢复报告与外部改动，重新生成升级计划后重试",
+        "UPGRADE_CONCURRENT_MODIFICATION"
+      );
+      err.conflict = {
+        stage: stageKey,
+        targetFile: targetFile || null,
+        uncommittedDrifted: consistency.uncommittedDrifted,
+        committedDrifted: consistency.committedDrifted
+      };
+      return err;
+    };
+    let keepAutoCrashJournal = false;
+    try {
+      onProgress("正在隔离环境中校验 peer 依赖并生成 pnpm-lock.yaml...");
+      const stagedLock = await stageLockfileInIsolation(absRoot, targetWrites, { spawnImpl, env });
+      if (!stagedLock.ok || !stagedLock.bytes) {
+        throw new KeelCreateError("依赖锁定失败，真实项目文件未被修改（或已按原始字节恢复）", {
+          code: "LOCKFILE_REFRESH_FAILED",
+          exitCode: EXIT_CODES.SCAFFOLD_FAILED,
+          hint: "请检查 pnpm、包源、缺包或 peer 依赖冲突后重试"
+        });
+      }
+      targetWrites.set("pnpm-lock.yaml", {
+        nextBytes: stagedLock.bytes,
+        expectedPostHash: sha256Buffer(stagedLock.bytes)
+      });
+      await notifyStage("after-lockfile-staged");
+      const postStageConsistency = await inspectTransactionConsistency({
+        includeCommitted: true,
+        includeOtherUncommitted: true
+      });
+      if (postStageConsistency.hasDrift) {
+        throw createConcurrentConflictError("锁文件生成期间", "after-lockfile-staged", null, postStageConsistency);
+      }
+      const orderedWriteRels = [...manifestGroups.keys(), "pnpm-lock.yaml"];
+      for (const rel of orderedWriteRels) {
+        const writeSpec = targetWrites.get(rel);
+        if (!writeSpec) continue;
+        const jEntry = journal.entries.find((e) => e.relPath === rel);
+        const abs = path9.join(absRoot, rel);
+        const preIntentCheck = await inspectTransactionConsistency({
+          targetRel: rel,
+          includeCommitted: true,
+          includeOtherUncommitted: true
+        });
+        if (preIntentCheck.hasDrift) {
+          throw createConcurrentConflictError(`准备写入 ${rel} 前`, "before-intent", rel, preIntentCheck);
+        }
+        const stagedTmpPath = await writeStagedTempFile(abs, writeSpec.nextBytes);
+        let stagedRenamed = false;
+        try {
+          jEntry.owned = true;
+          jEntry.writeState = "intent";
+          jEntry.expectedPostHash = writeSpec.expectedPostHash;
+          try {
+            await persistJournal(`intent:${rel}`);
+          } catch (journalErr) {
+            jEntry.owned = false;
+            jEntry.writeState = "unowned";
+            jEntry.expectedPostHash = null;
+            throw journalErr;
+          }
+          await notifyStage("after-intent", { relPath: rel });
+          const preReplaceCheck = await inspectTransactionConsistency({
+            targetRel: rel,
+            includeCommitted: true,
+            includeOtherUncommitted: true
+          });
+          if (preReplaceCheck.hasDrift) {
+            jEntry.owned = false;
+            jEntry.writeState = "aborted-before-replace";
+            jEntry.expectedPostHash = null;
+            throw createConcurrentConflictError(
+              `WAL 持久化后、正式替换 ${rel} 前`,
+              "after-intent-before-replace",
+              rel,
+              preReplaceCheck
+            );
+          }
+          await fs5.rename(stagedTmpPath, abs);
+          stagedRenamed = true;
+        } finally {
+          if (!stagedRenamed) {
+            await fs5.rm(stagedTmpPath, { force: true }).catch(() => {
+            });
+          }
+        }
+        jEntry.writeState = "written";
+        jEntry.postHash = writeSpec.expectedPostHash;
+        await persistJournal(`written:${rel}`);
+        await notifyStage("after-written", { relPath: rel });
+      }
+      const finalConsistency = await inspectTransactionConsistency({
+        includeCommitted: true,
+        includeOtherUncommitted: false
+      });
+      if (finalConsistency.hasDrift) {
+        throw createConcurrentConflictError("多文件事务提交确认前", "before-commit", null, finalConsistency);
+      }
+      await persistJournal("committed");
+    } catch (error) {
+      const rollback = await restoreJournalEntries(journal, false);
+      const conflict = error && typeof error === "object" && error.conflict ? error.conflict : null;
+      const hasProtectedChanges = !rollback.ok || Boolean(conflict?.uncommittedDrifted?.length) || Boolean(conflict?.committedDrifted?.length);
+      if (!rollback.ok || Boolean(conflict?.committedDrifted?.length)) {
+        keepAutoCrashJournal = true;
+      }
+      await persistJournal(rollback.ok ? "rolled-back" : "rollback-partial").catch(() => {
+      });
+      const keptJournalPath = explicitJournalPath || keepAutoCrashJournal ? activeJournalPath : null;
+      const recoveryReport = {
+        code: error instanceof KeelCreateError ? error.code : "UPGRADE_APPLY_FAILED",
+        conflict,
+        journalPath: keptJournalPath,
+        rollback,
+        protectedFiles: [
+          .../* @__PURE__ */ new Set([
+            ...conflict?.uncommittedDrifted || [],
+            ...conflict?.committedDrifted || [],
+            ...(rollback.skippedModifiedByOther || []).map((item) => item.file)
+          ])
+        ],
+        manualActionRequired: !rollback.ok || Boolean(conflict?.committedDrifted?.length),
+        hasProtectedChanges,
+        limitationNote: RENAME_CONCURRENCY_LIMITATION
+      };
+      if (!explicitJournalPath && !keepAutoCrashJournal) {
+        await fs5.rm(activeJournalPath, { force: true }).catch(() => {
+        });
+      }
+      if (error instanceof PlanMismatchError || error instanceof KeelCreateError) {
+        error.rollback = rollback;
+        error.recoveryReport = recoveryReport;
+        if (keptJournalPath) {
+          error.journalPath = keptJournalPath;
+        }
+        throw error;
+      }
+      const wrapped = new KeelCreateError(error instanceof Error ? error.message : String(error), {
+        code: "UPGRADE_APPLY_FAILED",
+        exitCode: EXIT_CODES.SCAFFOLD_FAILED
+      });
+      wrapped.rollback = rollback;
+      wrapped.recoveryReport = recoveryReport;
+      if (keptJournalPath) {
+        wrapped.journalPath = keptJournalPath;
+      }
+      throw wrapped;
+    }
+    if (!explicitJournalPath) {
+      await fs5.rm(activeJournalPath, { force: true }).catch(() => {
+      });
+    }
+    return {
+      ok: true,
+      dryRun: false,
+      applied: planned.map((u) => ({ ...u, status: "updated" })),
+      lockfile: "regenerated",
+      journal,
+      journalPath: explicitJournalPath
+    };
+  } finally {
+    await releaseProjectLock();
+  }
+}
 export {
   ACTIVE_RULE_PATTERN,
   APP_NAME_PATTERN,
@@ -3311,25 +4879,37 @@ export {
   SKILLS_SYNC_MANUAL_COMMAND,
   TEMPLATE_CREDENTIAL_WARNING,
   TEMPLATE_URL_PROTOCOLS,
+  UPGRADE_JOURNAL_VERSION,
+  UPGRADE_PLAN_VERSION,
+  applyUpgradePlan,
+  assertSafeUpgradeArtifactPath,
   canonicalizePlan,
   checkPeerDependencyConflicts,
   classifyKeelPackage,
+  classifyUpgradePath,
   compareSemver,
+  computeFileDigest,
   computePlanHash,
   createPlan,
+  createUpgradePlan,
   customizeEnvFiles,
   customizeGeneratedProject,
   diagnoseGitFailure,
+  evaluateUpgradePlanBlockers,
   fetchPackageMetadata,
+  fetchPackageMetadataDetailed,
   generate,
   getGitErrorDetail,
+  getProjectUpgradeLockPath,
   getScopedRegistryEnv,
   getTemplateAccessHint,
   hasUrlCredentials,
   isRedactedUrl,
+  isUpgradePlanBlocked,
   normalizeSubAppActiveRule,
   parsePlanContent,
   parseSemverTuple,
+  parseTargetSpecs,
   parseVersionSpec,
   pathExists,
   probeFreePort,
@@ -3341,6 +4921,7 @@ export {
   resolveProjectRegistry,
   resolveRegistryAuthToken,
   resolveSafeCacheDir,
+  rollbackUpgradeTransaction,
   runGit,
   runScaffoldScript,
   syncDependencies,
@@ -3351,5 +4932,8 @@ export {
   validateActiveRule,
   validateAppName,
   validateHttpUrl,
-  verifyPlan
+  verifyDoctorReportFreshness,
+  verifyPlan,
+  verifyUpgradePlan,
+  writeUpgradeArtifactExclusive
 };

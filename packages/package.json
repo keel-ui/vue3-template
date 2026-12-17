@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@keel-ui/app-runtime": "^3.0.0",
+    "@keel-ui/app-runtime": "^3.0.1",
     "@keel-ui/components": "^3.4.0",
     "@keel-ui/hooks": "^3.2.0",
     "@keel-ui/tokens": "^3.1.0",
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@keel-ui/tsconfig": "^3.0.0",
-    "@keel-ui/vite-config": "^3.0.1",
+    "@keel-ui/vite-config": "^3.0.2",
     "@types/json-bigint": "^1.0.4",
     "@vitejs/plugin-vue": "6.1.1",
     "esbuild": "0.28.2",

@@ -44,9 +44,9 @@ Vite 使用 `rewrite`（不是 `pathRewrite`）：
 
 ```ts
 '^/api/v1(?:/|[?]|$)': {
-  target: v1,
+  target: 'http://127.0.0.1:9001',
   changeOrigin: true,
-  rewrite: path => path.replace(/^\/api\/v1(?=\/|[?]|$)/, '') || '/',
+  rewrite: (path: string) => path.replace(/^\/api\/v1(?=\/|[?]|$)/, '') || '/',
 }
 ```
 

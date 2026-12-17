@@ -15,8 +15,8 @@
 
 - 工厂内置兜底：`apiBase = '/api'`、`proxyTarget = 'http://localhost:3000'`、`browserTarget = 'chrome90'`、`standalone = false`。
 - 脚手架新建项目通常生成 `VITE_API_BASE_URL=/api/<app>`、`VITE_PROXY_TARGET=http://127.0.0.1:3000`。
-- 个人本地配置写入 `packages/.env.development.local`（不入库）；改动 `.env*` 后必须重启 `pnpm dev`。
-- 额外变量（如 `VITE_PROXY_V1_TARGET`）由业务在 `overrides` 中显式读取，工厂不会自动发现。
+- 共用测试环境的多路代理目标可直接写在 `packages/vite.config.ts` 的 `overrides.server.proxy` 中，无需新建 `.env.development.local`；仅多人各自覆盖不同后端地址时，再写入 `packages/.env.development.local`（不入库）。改动 `.env*` 后必须重启 `pnpm dev`。
+- 额外变量（如 `VITE_PROXY_V1_TARGET`）由业务在 `overrides` 中显式读取（推荐配合默认回退地址，如 `env.VITE_PROXY_V1_TARGET?.trim() || 'http://127.0.0.1:9001'`），工厂不会自动发现。
 
 ## 2. qiankun 宿主联调与部署产物边界
 
@@ -33,7 +33,7 @@
 | 现象 | 可观察证据 | 修复范围 |
 | --- | --- | --- |
 | **404** | 双前缀 `/api/myApp/api/v1/...`、请求打到默认后端、后端收到多余前缀或宿主未转发 | 客户端 `options.baseURL` / Vite 代理顺序与 `rewrite` / 宿主代理 |
-| **502 / ECONNREFUSED** | Vite 终端报 proxy error，上游无访问日志 | 核对 `.env.development.local` 目标端口并启动对应后端 |
+| **502 / ECONNREFUSED** | Vite 终端报 proxy error，上游无访问日志 | 核对 `overrides.server.proxy` 或 `.env.development.local` 目标端口并启动对应后端 |
 | **401** | 已到达目标后端但缺 Cookie / Authorization，或 `Set-Cookie` 被浏览器忽略 | 补齐新 proxy 的 Cookie 重写、统一使用 `localhost` 访问、核对 `authMode` |
 | **200 返回 HTML** | 响应 `Content-Type: text/html`，为 SPA `index.html` | 请求未命中任何 proxy 规则，核对前缀拼写与正则边界 |
 | **改 `.env` 不生效** | 代理仍指向旧地址或旧前缀 | 确认文件在 `packages/` 下、检查 `.local` 与显式选项优先级、重启 `pnpm dev` |

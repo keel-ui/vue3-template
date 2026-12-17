@@ -37,7 +37,7 @@ description: 初始化或新建 Keel 微应用子工程的官方脚手架统一�
 - CLI 的 `--json` 输出中 stdout 只有一行 JSON，日志在 stderr；解析结果时只读 stdout。拼错的参数（如 `--dryrun`）会直接退出码 2，不要靠猜测重试。
 - 默认沿用模板内的 `pnpm-lock.yaml` 和已提交的 AI Skills。创建前确认 `--dry-run --json` 给出的 `resolved.templateCommit`。自定义源或分支可以用 `--template-commit <40位提交SHA>` 固定版本。
 - 需要可复现的创建计划时，CLI 用 `--plan-out plan.json` 保存固定模板与配置，用 `--apply plan.json --dry-run` 复查，最后执行 `--apply plan.json`。计划不能混入追新选项。
-- 用户明确要求试新时，分别使用 `--latest-template` 跟随分支、`--sync-deps` 检查同主版本 Keel 依赖升级或 `--skills` 联网同步最新 Skills。升级失败先检查返回的 warnings、锁文件和已生成路径，避免重复创建。
+- 用户明确要求试新时，分别使用 `--latest-template` 跟随分支、`--sync-deps` 检查同主版本 Keel 依赖升级或 `--skills` 联网同步最新 Skills。升级失败先检查返回的 warnings、锁文件和已生成路径，避免重复创建。已有项目升级或回滚时，`--upgrade` / `--apply-upgrade` / `--rollback-upgrade` 默认均为只读预检（`--dry-run` 严格零写入，禁止与 `--upgrade-plan-out` / `--journal-out` 混用；计划与回滚日志输出路径必须位于目标项目外部且不得覆盖已有文件；`--doctor-report` 须为合法的 3.4 体检报告 JSON），确认后显式追加 `--yes` 执行。
 - 没有用户明确授权时，不得擅自执行安装依赖、初始化 git、启动服务、创建远程仓库或推送代码。
 
 ## 标准代码骨架
