@@ -72,6 +72,62 @@ const page = await pageQualityRule({ pageIndex: 1, pageSize: 20 })
 
 禁止手改 `packages/src/api/generated/`。`api/mutator.ts` 统一处理请求、业务错误和大数字，长整型主键按字符串传递。新增契约模块时同时检查 `packages/src/api/index.ts` 是否已导出。
 
+## 工程配置与本地联调
+
+日常开发与多服务联调直接走真实 HTTP 转发，不依赖 Mock 响应。常用配置入口如下：
+
+| 需求 | 修改位置 | 说明 |
+| --- | --- | --- |
+| 修改本地端口 | `packages/vite.config.ts` 的 `port` | 同步核对 `micro-config.json` 与宿主注册地址 |
+| 修改默认接口前缀 | `packages/.env.*` 的 `VITE_API_BASE_URL` | 同时影响 Axios `baseURL` 与默认开发代理 key；避免设为会截走子前缀的父路径 |
+| 修改默认后端目标 | `packages/.env.development.local` 的 `VITE_PROXY_TARGET` | 个人本地覆盖不入库，改动 `.env*` 后需重启 `pnpm dev` |
+| 接入多个后端服务 | `packages/vite.config.ts` 的 `overrides.server.proxy` | 在 `packages/.env.development.local` 新增自定义 `VITE_*` 目标，由 `overrides` 显式读取 |
+| 转发前路径重写 | `overrides.server.proxy[rule].rewrite` | Vite 使用 `rewrite: path => ...`，注意保留查询串与边界路径 |
+| qiankun 宿主联调 | `packages/.env.*` 的 `VITE_SUB_APP_NAME`、`VITE_ACTIVE_RULE` | 嵌入宿主时相对路径请求发往宿主 origin，由宿主代理或网关转发，不经过子应用 Vite 代理 |
+| 生产部署产物 | 根目录运行 `pnpm build` | 产出 `packages/dist/`（含 `keel-vite postbuild` 预压缩与 4MB 预算检查），生产接口转发与 TLS 由网关负责 |
+
+### 多服务联调最短示例
+
+在 `packages/.env.development.local` 配置个人本地地址（所有 `VITE_*` 均视为公开配置，切勿写入密钥）：
+
+```dotenv
+VITE_API_BASE_URL=/api/myApp
+VITE_PROXY_TARGET=http://127.0.0.1:9000
+VITE_PROXY_V1_TARGET=http://127.0.0.1:9001
+VITE_PROXY_V2_TARGET=http://127.0.0.1:9002
+```
+
+在 `packages/vite.config.ts` 的 `defineKeelViteConfig({ ... })` 中加入 `overrides`（Keel 不会自动发现额外变量；仅在开发服务生效，生产构建不依赖开发变量）：
+
+```ts
+overrides: ({ command, isPreview, env }) => {
+  if (command !== 'serve' || isPreview) return {};
+
+  const v1 = env.VITE_PROXY_V1_TARGET?.trim();
+  const v2 = env.VITE_PROXY_V2_TARGET?.trim();
+  if (!v1 || !v2) {
+    throw new Error('多服务联调需要配置 VITE_PROXY_V1_TARGET 和 VITE_PROXY_V2_TARGET');
+  }
+
+  return {
+    server: {
+      proxy: {
+        '^/api/v1(?:/|[?]|$)': { target: v1, changeOrigin: true },
+        '^/api/v2(?:/|[?]|$)': { target: v2, changeOrigin: true },
+      },
+    },
+  };
+},
+```
+
+- 默认代理规则按顺序排在最前；若 `VITE_API_BASE_URL=/api`，会提前截走 `/api/v1` 与 `/api/v2`。
+- 普通字符串前缀按 `startsWith` 匹配（`'/api/v1'` 会误命中 `/api/v10`），建议使用正则精确边界。
+- 发起跨前缀请求时核对浏览器实际 Request URL，防止 Axios `baseURL` 与接口路径拼接重复（如 `/api/myApp/api/v1/orders`）。
+- 完整选项表、合并语义、路径重写、Axios 链路、Cookie/WS/HTTPS、qiankun 宿主与排障见官方指南：
+  - [工程配置总览](https://keel-ui-docs.wangyc9059.workers.dev/guide/project-config)
+  - [环境变量与模式](https://keel-ui-docs.wangyc9059.workers.dev/guide/project-env)
+  - [开发代理与多服务联调](https://keel-ui-docs.wangyc9059.workers.dev/guide/dev-proxy)
+
 ## 验证与构建
 
 从仓库根目录执行。日常检查使用只读的 `pnpm lint:check`，`pnpm lint` 和 `pnpm lint:fix` 会改写源文件。
