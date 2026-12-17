@@ -81,45 +81,39 @@ const page = await pageQualityRule({ pageIndex: 1, pageSize: 20 })
 | 修改本地端口 | `packages/vite.config.ts` 的 `port` | 同步核对 `micro-config.json` 与宿主注册地址 |
 | 修改默认接口前缀 | `packages/.env.*` 的 `VITE_API_BASE_URL` | 同时影响 Axios `baseURL` 与默认开发代理 key；避免设为会截走子前缀的父路径 |
 | 修改默认后端目标 | `packages/.env.development.local` 的 `VITE_PROXY_TARGET` | 个人本地覆盖不入库，改动 `.env*` 后需重启 `pnpm dev` |
-| 接入多个后端服务 | `packages/vite.config.ts` 的 `overrides.server.proxy` | 在 `packages/.env.development.local` 新增自定义 `VITE_*` 目标，由 `overrides` 显式读取 |
+| 接入多个后端服务 | `packages/vite.config.ts` 的 `overrides.server.proxy` | 直接填写开发目标地址即可生效；如需按开发者覆盖再改读 `packages/.env.development.local` |
 | 转发前路径重写 | `overrides.server.proxy[rule].rewrite` | Vite 使用 `rewrite: path => ...`，注意保留查询串与边界路径 |
 | qiankun 宿主联调 | `packages/.env.*` 的 `VITE_SUB_APP_NAME`、`VITE_ACTIVE_RULE` | 嵌入宿主时相对路径请求发往宿主 origin，由宿主代理或网关转发，不经过子应用 Vite 代理 |
 | 生产部署产物 | 根目录运行 `pnpm build` | 产出 `packages/dist/`（含 `keel-vite postbuild` 预压缩与 4MB 预算检查），生产接口转发与 TLS 由网关负责 |
 
 ### 多服务联调最短示例
 
-在 `packages/.env.development.local` 配置个人本地地址（所有 `VITE_*` 均视为公开配置，切勿写入密钥）：
-
-```dotenv
-VITE_API_BASE_URL=/api/myApp
-VITE_PROXY_TARGET=http://127.0.0.1:9000
-VITE_PROXY_V1_TARGET=http://127.0.0.1:9001
-VITE_PROXY_V2_TARGET=http://127.0.0.1:9002
-```
-
-在 `packages/vite.config.ts` 的 `defineKeelViteConfig({ ... })` 中加入 `overrides`（Keel 不会自动发现额外变量；仅在开发服务生效，生产构建不依赖开发变量）：
+无需额外新建 `.env.development.local`，直接在 `packages/vite.config.ts` 的 `defineKeelViteConfig({ ... })` 中通过 `overrides` 声明目标地址（仅在本地开发生效，不影响生产 `pnpm build`）：
 
 ```ts
-overrides: ({ command, isPreview, env }) => {
+overrides: ({ command, isPreview }) => {
   if (command !== 'serve' || isPreview) return {};
-
-  const v1 = env.VITE_PROXY_V1_TARGET?.trim();
-  const v2 = env.VITE_PROXY_V2_TARGET?.trim();
-  if (!v1 || !v2) {
-    throw new Error('多服务联调需要配置 VITE_PROXY_V1_TARGET 和 VITE_PROXY_V2_TARGET');
-  }
 
   return {
     server: {
       proxy: {
-        '^/api/v1(?:/|[?]|$)': { target: v1, changeOrigin: true },
-        '^/api/v2(?:/|[?]|$)': { target: v2, changeOrigin: true },
+        '^/api/v1(?:/|[?]|$)': {
+          target: 'http://127.0.0.1:9001',
+          changeOrigin: true,
+          // 后端无前缀时启用 rewrite：
+          // rewrite: (path: string) => path.replace(/^\/api\/v1(?=\/|[?]|$)/, '') || '/',
+        },
+        '^/api/v2(?:/|[?]|$)': {
+          target: 'http://127.0.0.1:9002',
+          changeOrigin: true,
+        },
       },
     },
   };
 },
 ```
 
+- 如需不同开发者指向各自本机或测试地址且不改 `vite.config.ts`，可将 `target` 改为 `env.VITE_PROXY_V1_TARGET?.trim() || 'http://127.0.0.1:9001'`，再在 `packages/.env.development.local` 中覆盖（所有 `VITE_*` 均视为公开配置，切勿写入密钥）。
 - 默认代理规则按顺序排在最前；若 `VITE_API_BASE_URL=/api`，会提前截走 `/api/v1` 与 `/api/v2`。
 - 普通字符串前缀按 `startsWith` 匹配（`'/api/v1'` 会误命中 `/api/v10`），建议使用正则精确边界。
 - 发起跨前缀请求时核对浏览器实际 Request URL，防止 Axios `baseURL` 与接口路径拼接重复（如 `/api/myApp/api/v1/orders`）。
