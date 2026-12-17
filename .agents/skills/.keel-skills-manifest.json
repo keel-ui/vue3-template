@@ -1,6 +1,6 @@
 {
   "source": "@keel-ui/skills",
-  "version": "3.6.3",
+  "version": "3.6.5",
   "mode": "copy",
   "skills": [
     "keel-ui-business-page-generation",
@@ -15,6 +15,7 @@
     "vue3-best-practices",
     "prototype-page-acceptance",
     "keel-create-microapp",
+    "keel-project-config",
     "frontend-commit",
     "keel-dependency-doctor",
     "keel-ripple-checker",

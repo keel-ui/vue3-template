@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@keel-ui/tsconfig": "^3.0.0",
-    "@keel-ui/vite-config": "^3.0.0",
+    "@keel-ui/vite-config": "^3.0.1",
     "@types/json-bigint": "^1.0.4",
     "@vitejs/plugin-vue": "6.1.1",
     "esbuild": "0.28.2",

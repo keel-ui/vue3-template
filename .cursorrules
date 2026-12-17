@@ -17,6 +17,7 @@
 - vue3-best-practices: .agents/skills/vue3-best-practices/SKILL.md
 - prototype-page-acceptance: .agents/skills/prototype-page-acceptance/SKILL.md
 - keel-create-microapp: .agents/skills/keel-create-microapp/SKILL.md
+- keel-project-config: .agents/skills/keel-project-config/SKILL.md
 - frontend-commit: .agents/skills/frontend-commit/SKILL.md
 - keel-dependency-doctor: .agents/skills/keel-dependency-doctor/SKILL.md
 - keel-ripple-checker: .agents/skills/keel-ripple-checker/SKILL.md

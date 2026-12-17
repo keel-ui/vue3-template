@@ -15,4 +15,5 @@ trigger: always_on
 - Spec-First 整页预览与确定性编译读取 `.agents/skills/keel-spec-ui/SKILL.md`。
 - 整页 CRUD、列表、表单、左树右表分别读取 `.agents/skills/keel-ui-business-page-generation/SKILL.md`、`.agents/skills/page-list-module/SKILL.md`、`.agents/skills/page-form-module/SKILL.md`、`.agents/skills/ktree-usage/SKILL.md`。
 - 主题、导出、原型还原分别读取 `.agents/skills/theme-token-usage/SKILL.md`、`.agents/skills/file-export-download/SKILL.md`、`.agents/skills/prototype-page-acceptance/SKILL.md`。
+- 已有微应用工程配置、环境变量、多路代理与宿主联调排查读取 `.agents/skills/keel-project-config/SKILL.md`。
 - 重型扩展、表单内核、v3 迁移分别读取 `.agents/skills/keel-heavy-extensions/SKILL.md`、`.agents/skills/keel-formily-kernel/SKILL.md`、`.agents/skills/keel-v3-migration/SKILL.md`。

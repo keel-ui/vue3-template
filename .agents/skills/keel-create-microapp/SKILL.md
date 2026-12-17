@@ -1,6 +1,6 @@
 ---
 name: keel-create-microapp
-description: 初始化或新建 Keel 微应用子工程的官方脚手架统一入口，支持固定模板版本生成，在线环境优先通过 CLI（npx @keel-ui/create）快速生成微应用骨架，脱机离线、网络受限、无外网访问或无 npm 连通性时直接执行本地内置脚本 scripts/create.mjs 搭建 qiankun 子应用；已有工程开发业务页面请用 keel-ui-business-page-generation。
+description: 初始化或新建 Keel 微应用子工程的官方脚手架统一入口，支持固定模板版本生成，在线环境优先通过 CLI（npx @keel-ui/create）快速生成微应用骨架，脱机离线、网络受限、无外网访问或无 npm 连通性时直接执行本地内置脚本 scripts/create.mjs 搭建 qiankun 子应用；已有工程开发业务页面请用 keel-ui-business-page-generation，已有工程配置调优请用 keel-project-config。
 ---
 
 # 创建 Keel 微应用工程
@@ -19,7 +19,8 @@ description: 初始化或新建 Keel 微应用子工程的官方脚手架统一�
 ## 不适用场景
 
 - 在已有微应用中新建业务页面：使用 `../keel-ui-business-page-generation/SKILL.md`。
-- 只创建单个 Vue 组件或只修改配置。
+- 在已有微应用中修改本地端口、配置 `packages/.env*` 环境变量、扩展多路后端代理（`overrides.server.proxy`）或排查 qiankun 宿主联调接口 404：使用 `../keel-project-config/SKILL.md`。
+- 只创建单个 Vue 组件或只修改业务样式。
 - 用户要求创建 GitLab 远程仓库、推送代码或触发 CI/CD；本 skill 与 CLI 只生成本地骨架，部署与远端请配合雨燕平台。
 
 ## 硬约束（禁止/必须）
@@ -76,6 +77,7 @@ node .agents/skills/keel-create-microapp/scripts/create.mjs \
 - [ ] 核对生成的 `.keel-template.json` 中的模板提交、锁文件摘要与 Skills 版本，官方稳定模板应保留原锁文件。
 - [ ] 中文名、描述、激活路由（符合驼峰规范）、端口、API Base 和代理配置正确。
 - [ ] 未擅自执行安装、启动、推送或 CI 操作。
+- [ ] 创建完成后如需调整端口、多服务真实代理、`.env.development.local` 或排查宿主联调，引导转入 `../keel-project-config/SKILL.md`。
 
 ## 失败兜底策略
 

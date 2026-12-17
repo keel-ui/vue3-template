@@ -286,8 +286,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(typescript@6.0.2)
       '@keel-ui/vite-config':
-        specifier: ^3.0.0
-        version: 3.0.0(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
+        specifier: ^3.0.1
+        version: 3.0.1(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
       '@types/json-bigint':
         specifier: ^1.0.4
         version: 1.0.4
@@ -790,8 +790,8 @@ packages:
   '@keel-ui/utils@3.0.1':
     resolution: {integrity: sha512-YRBMCmLGTB1Zen/E6lP3aaIx6Y7I9iH10zYkjJ8Hc2VyinDeJDPS3zBYa4w5gn14NgbqGPF8PctV8hO6N8KEXQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/utils/3.0.1/fcec094286c0feb3a7481aa9fd1148d25d6405a7}
 
-  '@keel-ui/vite-config@3.0.0':
-    resolution: {integrity: sha512-CMYxMRRC/s5OnV2RDp9iJhiamyMKGEg6/fdibj5y2zQM+qk3AclMQN5dpP1t3aoJ91IrYeoO4/kBMRCUBpC1uQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/vite-config/3.0.0/0d376cb0b9639215752563cfc9ac6ffd28327957}
+  '@keel-ui/vite-config@3.0.1':
+    resolution: {integrity: sha512-wkBbkSCfNqHVE1HwdlUIrBgwDuJPd+PDvBSO2UzhswOaoFllHBTkpcNWPad43x6A21SasNkTVcEfbpESgAzlZA==, tarball: https://npm.pkg.github.com/download/@keel-ui/vite-config/3.0.1/c4ed86b94c9632d7676020a69962275a16e5c244}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -3929,7 +3929,7 @@ snapshots:
 
   '@keel-ui/utils@3.0.1': {}
 
-  '@keel-ui/vite-config@3.0.0(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))':
+  '@keel-ui/vite-config@3.0.1(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))':
     dependencies:
       '@vitejs/plugin-vue': 6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
       typescript: 6.0.2

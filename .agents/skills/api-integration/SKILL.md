@@ -15,6 +15,7 @@ description: 指导在 Vue3 业务列表、表单、详情和操作 Hook 中集�
 
 - 仅调整静态布局或 Formily Schema，不涉及任何接口。
 - 后端契约和 OpenAPI 尚未提供，无法核对真实方法与 DTO。
+- 配置 Vite `overrides.server.proxy` 多路代理、修改端口与 `packages/.env*` 环境变量、排查默认 `/api` 抢占或 qiankun 宿主中接口 404：使用 `../keel-project-config/SKILL.md`。
 
 ## 使用前必读
 
@@ -137,6 +138,18 @@ try {
 const controller = new AbortController();
 await pageQualityRule(query, { signal: controller.signal, timeout: 120000 });
 ```
+
+## 与开发代理的请求前缀交界
+
+`packages/src/api/mutator.ts` 默认使用 `VITE_API_BASE_URL || '/api'` 作为 Axios `baseURL`。多服务联调时必须先在浏览器 Network 确认最终 `Request URL`，避免前缀重复拼接：
+
+- 若 `VITE_API_BASE_URL=/api/myApp` 且 Orval 生成的 `url` 为 `/api/v1/orders`，未覆盖 `baseURL` 时 Axios 会拼成 `/api/myApp/api/v1/orders`，导致请求误入默认服务。
+- 先核对当前生成方法签名是否支持透传第二个 `options` 参数（当前模板 `customInstance` 通过 `{ ...config, ...options }` 透传 `AxiosRequestConfig`）：
+  - OpenAPI 路径已含完整前缀（`/api/v1/orders`）：传入 `{ baseURL: '' }`；
+  - OpenAPI 路径不含服务前缀（`/orders`）：传入 `{ baseURL: '/api/v1' }`；
+  - 同一服务多处调用时在 `packages/src/api/` 做薄包装，禁止手改 `packages/src/api/generated/`，禁止绕过 `mutator.ts`。
+- 若存量项目的 Orval 未开启 `options` 透传，则记录客户端无按请求覆盖路径的限制，优先修正 Orval 配置或由网关按统一前缀路由。
+- Vite 多路代理规则、`/api` 顺序抢占、`rewrite` 与 qiankun 宿主转发排查详见 `../keel-project-config/SKILL.md`。
 
 ## 交付检查清单
 
