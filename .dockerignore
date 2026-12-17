@@ -1,4 +1,4 @@
-# 只发送依赖清单、应用源码和构建时调用的脚本。
+# 只发送依赖清单、应用源码和构建配置。
 **
 !package.json
 !pnpm-lock.yaml
@@ -7,14 +7,10 @@
 !packages/index.html
 !packages/tsconfig*.json
 !packages/vite.config.ts
-!packages/vite-plugins/**
 !packages/public/**
 !packages/src/**
 !packages/.env.production
 !packages/.env.production.standalone
-!scripts/precompress-dist.mjs
-!scripts/check-build-bundle.mjs
-!scripts/check-page-budget.mjs
 **/node_modules
 **/.npmrc
 **/auth.ini

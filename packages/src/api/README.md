@@ -10,11 +10,11 @@ pnpm type-check
 node --test scripts/api-contract.test.mjs
 ```
 
-模板锁定 Orval 8.53.0。`generate:api` 使用根目录的 `orval.config.ts` 读取本地契约，依次执行 Orval、`scripts/api-schema-cleanup.cjs` 和 `pnpm format:generated`。它不会同步远端文档。生成后检查以下文件的差异，避免直接编辑生成物。
+模板锁定 Orval 8.53.0。`generate:api` 使用根目录的 `orval.config.ts` 读取本地契约，依次执行 Orval、`keel-orval cleanup` 和 `pnpm format:generated`。它不会同步远端文档。生成后检查以下文件的差异，避免直接编辑生成物。
 
 | 文件                                          | 用途                                               |
 | --------------------------------------------- | -------------------------------------------------- |
-| `scripts/api-transformer.cjs`                 | 在生成前移除空表单请求体、处理大小写冲突的操作名   |
+| `@keel-ui/orval-config/transformer`                 | 在生成前移除空表单请求体、处理大小写冲突的操作名   |
 | `packages/src/api/generated/quality/index.ts` | 接口函数、结果类型与兼容工厂                       |
 | `packages/src/api/generated/quality/schemas/` | 请求与响应 DTO                                     |
 | `packages/src/api/index.ts`                   | 将生成入口的导出转给 `@/api`                       |

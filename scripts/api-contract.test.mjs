@@ -10,6 +10,8 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { cleanupOrvalSchemas } from '@keel-ui/orval-config/cleanup';
+import { keelOpenApiTransformer } from '@keel-ui/orval-config/transformer';
 import ts from 'typescript';
 
 const repo = resolve(import.meta.dirname, '..');
@@ -92,12 +94,7 @@ const fixture = {
 
 /** 临时工作区复用模板的配置、转换器、出口和拦截器，不读取或覆盖业务 OpenAPI 与生成目录。 */
 async function generate(root, spec = fixture) {
-  for (const file of [
-    'orval.config.ts',
-    'scripts/api-transformer.cjs',
-    'packages/src/api/index.ts',
-    'packages/src/api/mutator.ts',
-  ]) {
+  for (const file of ['orval.config.ts', 'packages/src/api/index.ts', 'packages/src/api/mutator.ts']) {
     await mkdir(dirname(join(root, file)), { recursive: true });
     await copyFile(join(repo, file), join(root, file));
   }
@@ -107,7 +104,7 @@ async function generate(root, spec = fixture) {
   await mkdir(join(root, 'openapi'));
   await writeFile(join(root, 'openapi/openapi.json'), JSON.stringify(spec));
   execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('orval/bin/orval'))], { cwd: root });
-  execFileSync(process.execPath, [join(repo, 'scripts/api-schema-cleanup.cjs')], { cwd: root });
+  cleanupOrvalSchemas(undefined, { cwd: root });
   // 隔离浏览器 UI、登录及语言上下文，使用真实 Axios 和 json-bigint。
   await writeFile(
     join(root, 'packages/src/api/errorHandler.ts'),
@@ -270,8 +267,7 @@ test('Orval 生成客户端与实际 customInstance 的消费契约', async t =>
 });
 
 test('api-transformer 兼容后端插件缺失路径参数、重复参数与 path 级 $ref 参数', async t => {
-  const requireRoot = createRequire(import.meta.url);
-  const transform = requireRoot('./api-transformer.cjs');
+  const transform = keelOpenApiTransformer;
   const defectiveSpec = {
     openapi: '3.0.1',
     info: { title: 'Defective', version: '1' },

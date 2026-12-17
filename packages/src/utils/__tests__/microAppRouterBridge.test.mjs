@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const appRequire = createRequire(new URL('../../../package.json', import.meta.url));
+const {
   createChunkReloadKey,
   isChunkLoadError,
   reserveChunkReload,
   resolveMicroAppEventPath,
   resolveMicroAppFullPath,
-} from '../microAppRouterBridge.ts';
+} = await import(pathToFileURL(appRequire.resolve('@keel-ui/app-runtime/router')).href);
 
 test('只解析属于当前 activeRule 的完整路由', () => {
   assert.equal(

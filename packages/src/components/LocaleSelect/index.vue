@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router';
 import { Dropdown, Menu, MenuItem, message } from 'ant-design-vue';
 import { GlobalOutlined, DownOutlined, CheckOutlined, LoadingOutlined } from '@ant-design/icons-vue';
 import { requestLocaleReload } from '@/locales/reload';
-import { initialLocaleFailed } from '@/locales/bridge';
+import { initialLocaleFailed } from '@/locales/adapter';
 import { currentAppLocale, setAppLocale, t, type AppLocale } from '@/locales';
 
 /** 独立运行模式的语言选择器，采用现代互联网后台通用的 Dropdown 下拉菜单设计 */

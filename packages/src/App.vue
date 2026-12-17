@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { currentAppLocale } from '@/locales/protocol';
 import { routes } from './router';
-import { useQiankun } from './hooks/useQiankun';
+import { useQiankun } from '@keel-ui/app-runtime';
 import { useRouteMenu } from './hooks/useRouteMenu';
 import { usePageKeepAliveMax } from './hooks/usePageKeepAliveMax';
 import { useThemeStore } from './store/theme';

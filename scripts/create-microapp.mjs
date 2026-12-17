@@ -15,10 +15,11 @@ import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
 import readline from 'node:readline/promises'
 import { stdin as input, stdout as output } from 'node:process'
-import { exec as execCb, spawn } from 'node:child_process'
+import { exec as execCb, execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const exec = promisify(execCb)
+const runFile = promisify(execFile)
 const require = createRequire(import.meta.url)
 
 const __filename = fileURLToPath(import.meta.url)
@@ -244,7 +245,7 @@ function compareStableVersions(a, b) {
   return aPatch - bPatch
 }
 
-async function getLatestVersion(packageName) {
+async function getLatestVersion(packageName, major) {
   try {
     const { stdout } = await exec(`npm view ${packageName} versions --json`, {
       cwd: path.resolve(path.join(__dirname, '..')),
@@ -252,7 +253,7 @@ async function getLatestVersion(packageName) {
     })
     const rawVersions = JSON.parse(stdout)
     const versions = (Array.isArray(rawVersions) ? rawVersions : [rawVersions]).filter(
-      version => typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
+      version => typeof version === 'string' && version.startsWith(major + '.') && /^\d+\.\d+\.\d+$/.test(version)
     )
 
     if (versions.length === 0) {
@@ -266,52 +267,20 @@ async function getLatestVersion(packageName) {
   }
 }
 
-async function getLatestPublishedVersion(packageName) {
-  return getLatestVersion(packageName)
-}
-
-async function getLatestKeelVersions() {
-  const packages = ['@keel-ui/components', '@keel-ui/hooks', '@keel-ui/utils', '@keel-ui/tokens']
-
-  console.log('正在获取 @keel-ui 系列包的最新版本...')
-
-  const versions = {}
-
-  for (const pkg of packages) {
-    const version = await getLatestVersion(pkg)
-    if (version) {
-      versions[pkg] = `^${version}`
-      console.log(`  ✓ ${pkg}: ${version}`)
-    } else {
-      console.warn(`  ✗ ${pkg}: 获取失败，将保持原版本`)
+// 只更新模板声明的稳定版，避免跨主版本、降级或覆盖本地协议。
+async function updateKeelDependencies(manifest) {
+  for (const deps of [manifest.dependencies, manifest.devDependencies]) {
+    for (const [name, range] of Object.entries(deps ?? {})) {
+      if (!/^@keel-ui\/[a-z0-9-]+$/.test(name)) continue
+      const match = /^([~^]?)(\d+\.\d+\.\d+)$/.exec(range)
+      if (!match) continue
+      const [, prefix, previous] = match
+      const latest = await getLatestVersion(name, previous.split('.')[0])
+      if (!latest || compareStableVersions(latest, previous) <= 0) continue
+      deps[name] = prefix + latest
+      console.log(`  更新 ${name}: ${range} -> ${deps[name]}`)
     }
   }
-
-  return versions
-}
-
-function updateKeelDependencies(packageJson, versions) {
-  if (!packageJson.dependencies) {
-    return packageJson
-  }
-
-  let updated = false
-  for (const [pkg, newVersion] of Object.entries(versions)) {
-    if (packageJson.dependencies[pkg]) {
-      const oldVersion = packageJson.dependencies[pkg]
-      packageJson.dependencies[pkg] = newVersion
-      if (oldVersion !== newVersion) {
-        console.log(`  更新 ${pkg}: ${oldVersion} -> ${newVersion}`)
-        updated = true
-      }
-    }
-  }
-
-  if (!updated) {
-    console.log('  所有 @keel-ui 依赖已是最新版本')
-  }
-
-  return packageJson
 }
 
 // 先验证显式输入，失败时目标目录尚未创建，不会误用模板示例继续生成。
@@ -340,7 +309,7 @@ async function runCommand(command, args, cwd, { timeout = 30000 } = {}) {
     const child = spawn(command, args, {
       cwd,
       stdio: 'inherit',
-      shell: true
+      shell: process.platform === 'win32' && command === 'pnpm'
     })
 
     if (timeout > 0) {
@@ -409,7 +378,7 @@ async function gitInitAndPush(cwd, remoteUrl) {
     await exec('git commit --no-verify -m "feat: init microapp"', { cwd })
     await exec('git branch -M main', { cwd })
     if (remoteUrl) {
-      await exec(`git remote add origin ${remoteUrl}`, { cwd })
+      await runFile('git', ['remote', 'add', '--', 'origin', remoteUrl], { cwd })
       try {
         await exec('git push -u origin main', { cwd })
       } catch (e) {
@@ -426,6 +395,10 @@ async function main() {
   if (args.help || args.h) {
     printHelp()
     return
+  }
+
+  for (const key of ['name', 'target-dir', 'port', 'active-rule', 'api-base', 'proxy-target', 'openapi-url']) {
+    if (args[key] === true) throw new Error(`--${key} 缺少参数值`)
   }
 
   const defaults = {
@@ -468,13 +441,32 @@ async function main() {
   }
 
   const repoRoot = path.resolve(path.join(__dirname, '..'))
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(appName)) throw new Error('无效项目名，请使用小写字母、数字及连字符')
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('端口必须是 1 至 65535 的整数')
+  if ([apiBase, activeRule, proxyTarget].some(value => /[\r\n\0]/.test(value))) throw new Error('环境配置不能包含换行或空字符')
+  if (gitAnswers.remoteUrl && !/^(?:https?:\/\/|ssh:\/\/|git@)[^\s]+$/.test(gitAnswers.remoteUrl)) throw new Error('请使用 HTTP(S) 或 SSH Git 地址')
   const targetRoot = path.join(targetDir, appName)
+
+  // 检查最近已存在的父目录，兼容尚未创建的多级目录和符号链接。
+  let ancestor = targetDir
+  while (!(await pathExists(ancestor))) {
+    const parent = path.dirname(ancestor)
+    if (ancestor === parent) throw new Error('无法解析目标目录')
+    ancestor = parent
+  }
+  const relative = path.relative(await fs.realpath(repoRoot), await fs.realpath(ancestor))
+  if (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)) {
+    throw new Error('不能在模板内部创建项目')
+  }
 
   if (await pathExists(targetRoot)) {
     throw new Error(`Target directory already exists: ${targetRoot}`)
   }
 
   const contract = openapiUrl ? await downloadOpenapi(openapiUrl) : null
+
+  await ensureDir(targetDir)
+  await fs.mkdir(targetRoot)
 
   // Copy template (current repo) to target, excluding non-template dirs
   await copyDir(repoRoot, targetRoot, {
@@ -486,6 +478,11 @@ async function main() {
       '.claude/skills/**',
       '.trae/skills/**',
       '.DS_Store',
+      '.env.local',
+      'packages/.env.local',
+      'packages/.env.development.local',
+      'packages/.env.production.local',
+      'packages/.env.production.standalone.local',
       'node_modules/**',
       'packages/node_modules/**',
       'packages/dist/**',
@@ -593,42 +590,17 @@ async function main() {
     [/,\s*['"]\/scaffold-api['"]:\s*\{[\s\S]*?\}\s*/m, '']
   ])
 
-  // Update package.json names and @keel-ui dependencies
-  const latestSkillsCliVersion = args['latest-deps'] ? await getLatestPublishedVersion('@keel-ui/skills-cli') : null
-  await updateJson(path.join(targetRoot, 'package.json'), json => {
-    if (json && typeof json === 'object') {
-      json.name = `${appName}-workspace`
-      if (latestSkillsCliVersion) {
-        json.devDependencies = json.devDependencies || {}
-        const newVersion = `^${latestSkillsCliVersion}`
-        const oldVersion = json.devDependencies['@keel-ui/skills-cli']
-        json.devDependencies['@keel-ui/skills-cli'] = newVersion
-        if (oldVersion !== newVersion) {
-          console.log(`  更新 @keel-ui/skills-cli: ${oldVersion} -> ${newVersion}`)
-        }
-      }
-    }
-    return json
-  })
-
-  // 获取并更新 @keel-ui 依赖的最新版本
-  console.log(args['latest-deps'] ? '\n📦 更新 @keel-ui 依赖版本...' : '\n📦 沿用模板已验证的依赖与锁文件')
-  const latestVersions = args['latest-deps'] ? await getLatestKeelVersions() : {}
-
-  await updateJson(path.join(targetRoot, 'packages/package.json'), json => {
-    if (json && typeof json === 'object') {
-      json.name = appName
-      // 更新 @keel-ui 依赖到最新版本
-      if (Object.keys(latestVersions).length > 0) {
-        updateKeelDependencies(json, latestVersions)
-      }
-    }
-    return json
-  })
+  for (const [file, name] of [['package.json', `${appName}-workspace`], ['packages/package.json', appName]]) {
+    await updateJson(path.join(targetRoot, file), async json => {
+      json.name = name
+      if (args['latest-deps']) await updateKeelDependencies(json)
+      return json
+    })
+  }
 
   /** 显式升级后同步工作区锁文件，禁止生成 manifest/lock 不一致的项目。 */
   if (args['latest-deps']) {
-    await runCommand('pnpm', ['install', '--lockfile-only', '--ignore-scripts'], targetRoot)
+    await runCommand('pnpm', ['install', '--lockfile-only', '--no-frozen-lockfile', '--strict-peer-dependencies', '--ignore-scripts', '--ignore-pnpmfile'], targetRoot)
   }
 
   // Git init & optional remote push

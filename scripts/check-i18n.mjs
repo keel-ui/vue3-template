@@ -62,7 +62,7 @@ try {
   assert.doesNotThrow(() => protocol.getInitialLocale());
   assert.equal(protocol.getLocaleHeaders().Locale, 'en-US');
   delete globalThis.localStorage;
-  const { createReloadTransaction } = await server.ssrLoadModule('/locales/reloadTransaction.ts');
+  const { createReloadTransaction, createLocaleTransaction } = protocol;
   const steps = [];
   const baseReload = {
     confirm: async () => true, prepare: async () => { steps.push('prepare'); },
@@ -77,7 +77,6 @@ try {
   assert.deepEqual(steps.splice(0), ['prepare', 'show', 'persist', 'paint', 'reload']);
   await assert.rejects(createReloadTransaction({ ...baseReload, reload: () => { throw new Error('navigation failed'); } })('zh-TW'), /navigation failed/);
   assert.deepEqual(steps.splice(0), ['prepare', 'show', 'persist', 'paint', 'rollback', 'cancel']);
-  const { createLocaleTransaction } = await server.ssrLoadModule('/locales/transaction.ts');
   const deferred = [];
   const commits = [];
   const transaction = createLocaleTransaction({ prepare: () => new Promise((resolve, reject) => deferred.push({ resolve, reject })), commit: (locale, resource) => commits.push([locale, resource]) });

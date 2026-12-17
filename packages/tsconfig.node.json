@@ -1,13 +1,4 @@
 {
-  "compilerOptions": {
-    "target": "ES2023",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "types": ["node"],
-    "strict": true,
-    "allowImportingTsExtensions": true,
-    "skipLibCheck": true,
-    "noEmit": true
-  },
-  "include": ["vite.config.ts", "vite-plugins/**/*.ts"]
+  "extends": "@keel-ui/tsconfig/node.json",
+  "include": ["vite.config.ts"]
 }

@@ -10,7 +10,6 @@ RUN --mount=type=secret,id=pnpm_auth,target=/root/.config/pnpm/auth.ini,required
 RUN --network=none HUSKY=0 pnpm install --offline --frozen-lockfile
 
 COPY packages/ ./packages/
-COPY scripts/ ./scripts/
 ARG BUILD_MODE=micro
 ARG VITE_BROWSER_TARGET=chrome90
 RUN --network=none case "$BUILD_MODE" in \

@@ -5,27 +5,43 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { resolvePageRoute } from './check-build-bundle.mjs';
 
 const packages = resolve(import.meta.dirname, '../packages');
 const requireApp = createRequire(join(packages, 'package.json'));
 const { loadEnv } = requireApp('vite');
+const { resolvePageRoute } = await import(pathToFileURL(requireApp.resolve('@keel-ui/vite-config/budget')).href);
 const origin = 'http://127.0.0.1:4173';
-const pageRoute = process.env.BROWSER_TEST_PATH
+const { values } = parseArgs({
+  options: {
+    'dist-root': { type: 'string' },
+    'extra-path': { type: 'string', multiple: true },
+  },
+});
+const primaryRoute = process.env.BROWSER_TEST_PATH
   ? { path: process.env.BROWSER_TEST_PATH }
   : resolvePageRoute(
       await readFile(join(packages, 'src/router/index.ts'), 'utf8'),
       process.env.DEFAULT_ROUTE_PATH,
       process.env.DEFAULT_ROUTE_ENTRY
     );
-assert.match(pageRoute.path, /^\/(?!\/)[^?#]*$/, '请用 BROWSER_TEST_PATH 指定应用内可直接访问的页面路径');
-const demo = pageRoute.entry === 'src/views/Demo/index.vue';
-const deepLink = pageRoute.path + '?source=browser#first';
+const routes = [primaryRoute];
+for (const extraPath of values['extra-path'] || []) {
+  if (!routes.some(route => route.path === extraPath)) routes.push({ path: extraPath });
+}
+for (const route of routes) {
+  assert.match(route.path, /^\/(?!\/)[^?#]*$/, '请用 BROWSER_TEST_PATH 或 --extra-path 指定应用内可直接访问的页面路径');
+}
+const createRouteContext = route => ({
+  path: route.path,
+  demo: route.entry === 'src/views/Demo/index.vue',
+  deepLink: route.path + '?source=browser#first',
+});
 const modes = ['production.standalone', 'production'];
 
-async function checkPage(page) {
+async function checkPage(page, { demo }) {
   await page.locator('.micro-app').waitFor({ state: 'attached' });
   if (!demo) return;
   const table = page.locator('.table-container-demo');
@@ -42,26 +58,26 @@ async function checkPage(page) {
   await company.waitFor({ state: 'hidden' });
 }
 
-async function checkEnglish(page) {
+async function checkEnglish(page, { demo }) {
   await page.locator('.micro-app[lang="en-US"]').waitFor();
   if (!demo) return;
   await page.getByText('Company', { exact: true }).waitFor();
   await page.locator('.table-container-demo').getByText('Gender', { exact: true }).first().waitFor();
 }
 
-async function checkStandalone(page, showLayout) {
-  await checkPage(page);
-  assert.equal(page.url(), origin + deepLink);
+async function checkStandalone(page, showLayout, route) {
+  await checkPage(page, route);
+  assert.equal(page.url(), origin + route.deepLink);
   if (!showLayout) return;
   await page.locator('.main-layout').waitFor();
   await page.locator('.locale-dropdown-trigger').click();
   await page.getByText('English', { exact: true }).click();
-  if (pageRoute.path !== '/login') await page.getByRole('button', { name: '确认并重新加载' }).click();
-  await checkEnglish(page);
-  assert.equal(page.url(), origin + deepLink);
+  if (route.path !== '/login') await page.getByRole('button', { name: '确认并重新加载' }).click();
+  await checkEnglish(page, route);
+  assert.equal(page.url(), origin + route.deepLink);
 }
 
-async function checkEmbedded(page, appName, routerBase) {
+async function checkEmbedded(page, appName, routerBase, route) {
   // 调用构建插件真实发布的 Promise 包装器，生命周期缺失或悬挂时给出有限等待时间。
   const lifecycle = (hook, props = {}) =>
     page.evaluate(
@@ -112,8 +128,8 @@ async function checkEmbedded(page, appName, routerBase) {
   await assert.rejects(lifecycle('mount', null), /container|容器/i);
   assert.equal(await page.locator('body > #app').textContent(), '门户');
   await lifecycle('mount', initial);
-  await checkPage(page);
-  assert.equal(page.url(), origin + routerBase + deepLink);
+  await checkPage(page, route);
+  assert.equal(page.url(), origin + routerBase + route.deepLink);
   assert.equal(await page.locator('.main-layout').count(), 0);
   const primary = () =>
     page.locator('#portal #app').evaluate(el => el.style.getPropertyValue('--keel-color-primary-6'));
@@ -124,18 +140,18 @@ async function checkEmbedded(page, appName, routerBase) {
     themeConfig: { token: { colorPrimary: '#98401d' }, mode: { dark: true, compact: true } },
   });
   await lifecycle('update', { locale: 'zh-CN', localeRevision: 1 });
-  await checkEnglish(page);
+  await checkEnglish(page, route);
   assert.equal(await primary(), '#98401d');
   assert.equal(await page.locator('#portal #app').getAttribute('data-keel-theme'), 'dark');
 
-  const next = demo ? '/login' : pageRoute.path + '?source=host';
+  const next = route.demo ? '/login' : route.path + '?source=host';
   await emit('microapp-route-sync', routerBase + next);
   await page.waitForURL(origin + routerBase + next);
-  if (demo) await page.locator('.login-container').waitFor();
-  await emit('microapp-route-sync', routerBase + deepLink);
-  await page.waitForURL(origin + routerBase + deepLink);
-  await checkEnglish(page);
-  assert.equal(page.url(), origin + routerBase + deepLink);
+  if (route.demo) await page.locator('.login-container').waitFor();
+  await emit('microapp-route-sync', routerBase + route.deepLink);
+  await page.waitForURL(origin + routerBase + route.deepLink);
+  await checkEnglish(page, route);
+  assert.equal(page.url(), origin + routerBase + route.deepLink);
   await emit('qiankun-app-deactivate');
   await checkStyles(true);
   await emit('qiankun-app-activate');
@@ -146,13 +162,13 @@ async function checkEmbedded(page, appName, routerBase) {
   assert.equal(await page.locator('#portal #app .micro-app').count(), 0);
   await lifecycle('mount', initial);
   await checkStyles(false);
-  await checkPage(page);
+  await checkPage(page, route);
   assert.equal(await primary(), '#34781f');
   await lifecycle('unmount');
   await checkStyles(true);
 }
 
-async function checkBuild(browser, directory, mode) {
+async function checkBuild(browser, directory, mode, route) {
   const embedded = mode === 'production';
   const env = loadEnv(mode, packages);
   const appName = env.VITE_SUB_APP_NAME;
@@ -219,23 +235,22 @@ async function checkBuild(browser, directory, mode) {
           document.documentElement.style.setProperty('--vxe-ui-font-primary-color', 'host');
         });
       });
-    await page.goto(origin + routerBase + deepLink);
+    await page.goto(origin + routerBase + route.deepLink);
     const showLayout = !embedded && env.VITE_STANDALONE_LAYOUT === 'true';
-    if (embedded) await checkEmbedded(page, appName, routerBase);
-    else await checkStandalone(page, showLayout);
-    assert.equal(documents, showLayout && pageRoute.path !== '/login' ? 2 : 1, '登录页与门户原地切换语言，其余独立页面重载一次');
+    if (embedded) await checkEmbedded(page, appName, routerBase, route);
+    else await checkStandalone(page, showLayout, route);
+    assert.equal(documents, showLayout && route.path !== '/login' ? 2 : 1, '登录页与门户原地切换语言，其余独立页面重载一次');
     assert.equal(cssRequests, embedded ? 0 : documents, '公共样式请求次数异常');
     assert.deepEqual(errors, []);
-    console.log(`✓ ${mode} ${appName} 浏览器验收通过`);
+    console.log(`✓ ${mode} ${appName} (${route.path}) 浏览器验收通过`);
   } catch (error) {
-    console.error(mode, page.url(), errors);
+    console.error(mode, route.path, page.url(), errors);
     throw error;
   } finally {
     await page.close();
   }
 }
 
-const { values } = parseArgs({ options: { 'dist-root': { type: 'string' } } });
 const existing = values['dist-root'];
 const root = existing ? resolve(existing) : await mkdtemp(join(tmpdir(), 'keel-browser-'));
 try {
@@ -251,7 +266,10 @@ try {
   const localChrome = !existsSync(chromium.executablePath()) && existsSync('/Applications/Google Chrome.app');
   const browser = await chromium.launch({ channel: localChrome ? 'chrome' : undefined });
   try {
-    for (const mode of modes) await checkBuild(browser, join(root, mode), mode);
+    for (const route of routes) {
+      const routeContext = createRouteContext(route);
+      for (const mode of modes) await checkBuild(browser, join(root, mode), mode, routeContext);
+    }
   } finally {
     await browser.close();
   }

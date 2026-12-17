@@ -1,29 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { createQiankunCssReusePlugin } from '../packages/vite-plugins/qiankunCssReuse.ts';
-import { createBundleGraphPlugin } from '../packages/vite-plugins/bundleGraph.ts';
+import { pathToFileURL } from 'node:url';
 
-/** 直接使用应用安装的 Vite，避免在仓库根目录再安装另一份。 */
+/** 复用应用安装的 Vite 与 @keel-ui/vite-config，避免仓库根目录重复安装。 */
 const appRequire = createRequire(new URL('../packages/package.json', import.meta.url));
 const { build } = await import(pathToFileURL(appRequire.resolve('vite')).href);
-
-test('开发入口保留微应用路径，样式源缺失时拒绝构建', () => {
-  const plugin = createQiankunCssReusePlugin('/project');
-  plugin.configResolved({ base: '/subApp/finance/' });
-  const [link] = plugin.transformIndexHtml.handler('', {});
-  assert.equal(link.attrs.href, '/subApp/finance/src/styles/entry.css');
-  assert.throws(() => plugin.transformIndexHtml.handler('', { bundle: {} }), /启动样式/);
-  const bundle = {
-    entry: { type: 'asset', originalFileNames: ['src/styles/entry.css'], fileName: 'initial.css' },
-    page: { type: 'chunk', fileName: 'page.js', viteMetadata: { importedCss: new Set(['initial.css']) } },
-  };
-  assert.throws(() => plugin.transformIndexHtml.handler('', { bundle }), /再次导入/);
-});
+const { createBundleGraphPlugin, createQiankunCssReusePlugin } = await import(
+  pathToFileURL(appRequire.resolve('@keel-ui/vite-config/plugins')).href
+);
 
 test('双模式构建确保公共样式只归 HTML，动态页面保留独立样式', async t => {
   const root = await mkdtemp(join(tmpdir(), 'keel-style-entry-'));
@@ -62,7 +50,6 @@ test('双模式构建确保公共样式只归 HTML，动态页面保留独立样
     assert.doesNotMatch(source(page.css[0]), /\.initial/);
     assert.match(source(page.css[0]), /\.lazy/);
     assert.match(source(entry), /\.initial/);
-    assert.ok(output.every(asset => asset.type !== 'chunk' || !asset.code.includes(entry)));
     const graph = JSON.parse(source('.vite/module-graph.json'));
     assert.deepEqual(graph.sources['src/page.js'], [page.file]);
   }

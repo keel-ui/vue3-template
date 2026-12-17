@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { MicroAppLifecycleProps } from '@/types/microAppBridge';
+import type { MicroAppLifecycleProps } from '@keel-ui/app-runtime';
 
 /** 认证架构模式：bff 模式（HttpOnly Cookie凭据）或 local_token 模式（localStorage Bearer token） */
 export type AuthMode = 'bff' | 'local_token';

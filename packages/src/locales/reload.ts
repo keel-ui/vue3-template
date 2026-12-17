@@ -1,7 +1,12 @@
 import { Modal } from 'ant-design-vue';
-import { currentAppLocale, isSupportedLocale, LOCALE_STORAGE_KEY, type AppLocale } from './protocol';
+import {
+  createReloadTransaction,
+  currentAppLocale,
+  isSupportedLocale,
+  LOCALE_STORAGE_KEY,
+  type AppLocale,
+} from '@keel-ui/app-runtime/locale';
 import { prepareAppLocale, t } from './index';
-import { createReloadTransaction } from './reloadTransaction';
 
 /** 门户无法判断所有旧微应用的 dirty 状态，系统内统一提示数据丢失风险。 */
 const confirmReload = (): Promise<boolean> =>

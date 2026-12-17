@@ -1,4 +1,4 @@
-import type { MockMethod, Recordable } from 'vite-plugin-mock';
+import type { MockMethod, Recordable } from '@keel-ui/vite-config';
 
 export default [
   // 获取微应用数据

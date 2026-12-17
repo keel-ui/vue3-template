@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
 import { theme as antdTheme } from 'ant-design-vue';
 import { applyKeelTheme } from '@keel-ui/tokens';
-import type { MicroAppThemeConfigDto } from '@/types/microAppBridge';
+import type { MicroAppThemeConfigDto } from '@keel-ui/app-runtime';
 
 type ThemeConfig = {
   token?: Record<string, any>;
