@@ -195,36 +195,21 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^19.8.1
         version: 19.8.1
-      '@eslint/js':
-        specifier: 10.0.1
-        version: 10.0.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))
+      '@keel-ui/eslint-config':
+        specifier: ^3.0.0
+        version: 3.0.0(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)
+      '@keel-ui/orval-config':
+        specifier: ^3.0.0
+        version: 3.0.0(orval@8.53.0(prettier@3.10.2)(zod@4.6.7))
       '@keel-ui/skills-cli':
-        specifier: ^3.2.1
-        version: 3.2.1
+        specifier: ^3.2.2
+        version: 3.2.2
       '@types/node':
         specifier: ^24.0.0
         version: 24.19.5
-      '@typescript-eslint/parser':
-        specifier: 8.75.0
-        version: 8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)
       eslint:
         specifier: 10.17.0
         version: 10.17.0(jiti@2.6.1)(supports-color@7.2.0)
-      eslint-config-prettier:
-        specifier: 10.2.0
-        version: 10.2.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))
-      eslint-import-resolver-typescript:
-        specifier: ^4.4.4
-        version: 4.4.6(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint-plugin-import-x@4.20.1(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
-      eslint-plugin-import-x:
-        specifier: 4.20.1
-        version: 4.20.1(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
-      eslint-plugin-vue:
-        specifier: 10.13.0
-        version: 10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0))
-      globals:
-        specifier: ^17.15.0
-        version: 17.15.0
       husky:
         specifier: ^9.1.7
         version: 9.1.7
@@ -246,12 +231,6 @@ importers:
       typescript:
         specifier: 6.0.2
         version: 6.0.2
-      typescript-eslint:
-        specifier: 8.75.0
-        version: 8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)
-      vue-eslint-parser:
-        specifier: 10.5.1
-        version: 10.5.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
       vue-tsc:
         specifier: 3.4.1
         version: 3.4.1(typescript@6.0.2)
@@ -262,6 +241,9 @@ importers:
       '@ant-design/icons-vue':
         specifier: ^7.0.1
         version: 7.0.1(vue@3.5.47(typescript@6.0.2))
+      '@keel-ui/app-runtime':
+        specifier: ^3.0.0
+        version: 3.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
       '@keel-ui/components':
         specifier: ^3.4.0
         version: 3.4.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
@@ -300,15 +282,18 @@ importers:
         version: 5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
 
     devDependencies:
+      '@keel-ui/tsconfig':
+        specifier: ^3.0.0
+        version: 3.0.0(typescript@6.0.2)
+      '@keel-ui/vite-config':
+        specifier: ^3.0.0
+        version: 3.0.0(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
       '@types/json-bigint':
         specifier: ^1.0.4
         version: 1.0.4
       '@vitejs/plugin-vue':
         specifier: 6.1.1
         version: 6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
-      '@vue/tsconfig':
-        specifier: ^0.9.1
-        version: 0.9.1(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2))
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -324,12 +309,6 @@ importers:
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1)
-      vite-plugin-mock:
-        specifier: ^3.0.0
-        version: 3.0.2(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
-      vite-plugin-qiankun:
-        specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
       vue-tsc:
         specifier: 3.4.1
         version: 3.4.1(typescript@6.0.2)
@@ -733,6 +712,13 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
+  '@keel-ui/app-runtime@3.0.0':
+    resolution: {integrity: sha512-v1/cgRSS7wFPE3b+DJdrwFaSnCnIY5V3kxdly+21TCpY72DEfpYE+7YzKB+g8nFuVEihgqb/fv13zjsICJ1r5A==, tarball: https://npm.pkg.github.com/download/@keel-ui/app-runtime/3.0.0/2b9dabe85cc1b5639cba1e661ec5eae2b58d9640}
+    peerDependencies:
+      pinia: ^2.2.0 || ^3.0.0 || ^4.0.0
+      vue: '>=3.3.0'
+      vue-router: ^4.0.0 || ^5.0.0
+
   '@keel-ui/components@3.4.0':
     resolution: {integrity: sha512-jNkYdmf/Q2S5VQ9j2Iq7eqg3kcG7VMJWvew8KcpVwKSnS/CYP1tW+ErP2dQvRP4h3LZm+LtOKmXZDxpwg2Hf3w==, tarball: https://npm.pkg.github.com/download/@keel-ui/components/3.4.0/1ddb417745b8ff95eb0b0cd4c2988582afcd8c5d}
     peerDependencies:
@@ -746,6 +732,13 @@ packages:
       ant-design-vue: ^4.0.7
       dayjs: '>=1.11.0'
       vue: '>=3.3.0'
+
+  '@keel-ui/eslint-config@3.0.0':
+    resolution: {integrity: sha512-nWw86wc+En2oxNGfWu6jyJUlp2xIturibcenB9FtV2E9p6Wf3MTklaZ2J1XfSBhYC7ZbumrB+omIW7Zrkds66w==, tarball: https://npm.pkg.github.com/download/@keel-ui/eslint-config/3.0.0/8ad3cd4ae5faccd5cc4f912bd1ffbb0f4206122e}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      eslint: ^10.0.0
+      typescript: ^5.5.0 || ^6.0.0
 
   '@keel-ui/form-core@1.0.1':
     resolution: {integrity: sha512-lXVruf7spVnGh0MI5+iy47Y2nwyOh4HtBoMlentoB3fHWmtY/DGM2GHMcohO0gy9s0NOfcCUFCVzPl+CgEKrrA==, tarball: https://npm.pkg.github.com/download/@keel-ui/form-core/1.0.1/56a608b6e02ff21d3599da1da87e57b595c88f31}
@@ -768,8 +761,15 @@ packages:
       vue: '>=3.3.0'
       vue-router: ^4.0.0 || ^5.0.0
 
-  '@keel-ui/skills-cli@3.2.1':
-    resolution: {integrity: sha512-Ys7Jj7BFt0q9CekKy4CsZBFEfKt260wmQHeAL55QaxUv1vc754gqlQSMcbr1Ph7W/sIoBxD2EGaareHbcc4Jdg==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.2.1/97983064953b9485251e0fbd3580c0f1ec1c21db}
+  '@keel-ui/orval-config@3.0.0':
+    resolution: {integrity: sha512-c3DnlPdbhfKmfCe5qXiR3CDoGtjmQjjL3Or8d81FYpJZO4diPBgnQpV/VJzP+SBgrBqw2yPwKgUpv6nGu/6i8g==, tarball: https://npm.pkg.github.com/download/@keel-ui/orval-config/3.0.0/9275a273d935afdc065ae63ac6c10cfe4a0ff579}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
+    peerDependencies:
+      orval: ^8.0.0
+
+  '@keel-ui/skills-cli@3.2.2':
+    resolution: {integrity: sha512-Yo+iqY+yR/jv3NZwtNNOua71Xe91JY88cmMYKPFim8ILfwzSmll6/1Acrz29NlUEZ1s5HC0JANehUzYRGVxuWQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/skills-cli/3.2.2/e92ad05e8cade248dd258decceb1c83f666981b5}
     hasBin: true
 
   '@keel-ui/table@3.2.1':
@@ -781,8 +781,23 @@ packages:
   '@keel-ui/tokens@3.1.0':
     resolution: {integrity: sha512-vEmhMMfqpbQxYG8Y3paRFg5eLL2zb5Xi8KKTjZjdYi/1bq2uiHKBAnXqnRrkNt3KfxmoA/HzVVMWbHuWZom4CA==, tarball: https://npm.pkg.github.com/download/@keel-ui/tokens/3.1.0/a07fd8c9ed9295016b432bc6c3e39e384c2038c7}
 
+  '@keel-ui/tsconfig@3.0.0':
+    resolution: {integrity: sha512-h/QiQA5l+rWWCgUu20mUqzP4nEopnmHWmj2zCSxsIK4D3HJx5VScvT2bJdUdBgNxHIwWVpJ5DHemz5W3U/V/Yg==, tarball: https://npm.pkg.github.com/download/@keel-ui/tsconfig/3.0.0/9c2f6ecacb675148f662c25464e3eec03e2804ae}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      typescript: ^5.5.0 || ^6.0.0
+
   '@keel-ui/utils@3.0.1':
     resolution: {integrity: sha512-YRBMCmLGTB1Zen/E6lP3aaIx6Y7I9iH10zYkjJ8Hc2VyinDeJDPS3zBYa4w5gn14NgbqGPF8PctV8hO6N8KEXQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/utils/3.0.1/fcec094286c0feb3a7481aa9fd1148d25d6405a7}
+
+  '@keel-ui/vite-config@3.0.0':
+    resolution: {integrity: sha512-CMYxMRRC/s5OnV2RDp9iJhiamyMKGEg6/fdibj5y2zQM+qk3AclMQN5dpP1t3aoJ91IrYeoO4/kBMRCUBpC1uQ==, tarball: https://npm.pkg.github.com/download/@keel-ui/vite-config/3.0.0/0d376cb0b9639215752563cfc9ac6ffd28327957}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@vitejs/plugin-vue': ^6.0.0
+      typescript: ^5.5.0 || ^6.0.0
+      vite: ^8.0.0
 
   '@keyv/bigmap@1.3.1':
     resolution: {integrity: sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ==}
@@ -1556,17 +1571,6 @@ packages:
 
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
-
-  '@vue/tsconfig@0.9.1':
-    resolution: {integrity: sha512-buvjm+9NzLCJL29KY1j1991YYJ5e6275OiK+G4jtmfIb+z4POywbdm0wXusT9adVWqe0xqg70TbI7+mRx4uU9w==}
-    peerDependencies:
-      typescript: '>= 5.8'
-      vue: ^3.4.0
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-      vue:
-        optional: true
 
   '@vueuse/core@10.11.1':
     resolution: {integrity: sha512-guoy26JQktXPcz+0n3GukWIy/JDNKti9v6VEMu6kV2sYBsWuGiTU8OWdg+ADfUbHg3/3DlqySDe7JmdHrktiww==}
@@ -3807,6 +3811,12 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@keel-ui/app-runtime@3.0.0(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
+    dependencies:
+      pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2))
+      vue: 3.5.47(typescript@6.0.2)
+      vue-router: 5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
+
   '@keel-ui/components@3.4.0(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))':
     dependencies:
       '@keel-ui/core': 3.2.1(ant-design-vue@4.2.6(vue@3.5.47(typescript@6.0.2)))(dayjs@1.11.23)(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2)))(rolldown@1.4.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(vue@3.5.47(typescript@6.0.2))
@@ -3831,6 +3841,27 @@ snapshots:
     transitivePeerDependencies:
       - '@vue/composition-api'
       - vue-router
+
+  '@keel-ui/eslint-config@3.0.0(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)':
+    dependencies:
+      '@eslint/js': 10.0.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))
+      '@typescript-eslint/parser': 8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)
+      eslint: 10.17.0(jiti@2.6.1)(supports-color@7.2.0)
+      eslint-config-prettier: 10.2.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))
+      eslint-import-resolver-typescript: 4.4.6(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint-plugin-import-x@4.20.1(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
+      eslint-plugin-import-x: 4.20.1(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
+      eslint-plugin-vue: 10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2))(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0))
+      globals: 17.15.0
+      typescript: 6.0.2
+      typescript-eslint: 8.75.0(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.2)
+      vue-eslint-parser: 10.5.1(eslint@10.17.0(jiti@2.6.1)(supports-color@7.2.0))(supports-color@7.2.0)
+    transitivePeerDependencies:
+      - '@stylistic/eslint-plugin'
+      - '@typescript-eslint/utils'
+      - '@typescript/native'
+      - eslint-import-resolver-node
+      - eslint-plugin-import
+      - supports-color
 
   '@keel-ui/form-core@1.0.1': {}
 
@@ -3862,7 +3893,11 @@ snapshots:
     transitivePeerDependencies:
       - '@vue/composition-api'
 
-  '@keel-ui/skills-cli@3.2.1':
+  '@keel-ui/orval-config@3.0.0(orval@8.53.0(prettier@3.10.2)(zod@4.6.7))':
+    dependencies:
+      orval: 8.53.0(prettier@3.10.2)(zod@4.6.7)
+
+  '@keel-ui/skills-cli@3.2.2':
     dependencies:
       chalk: 4.1.2
       commander: 11.1.0
@@ -3888,7 +3923,23 @@ snapshots:
 
   '@keel-ui/tokens@3.1.0': {}
 
+  '@keel-ui/tsconfig@3.0.0(typescript@6.0.2)':
+    dependencies:
+      typescript: 6.0.2
+
   '@keel-ui/utils@3.0.1': {}
+
+  '@keel-ui/vite-config@3.0.0(@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2)))(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))':
+    dependencies:
+      '@vitejs/plugin-vue': 6.1.1(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.2))
+      typescript: 6.0.2
+      vite: 8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1)
+      vite-plugin-mock: 3.0.2(esbuild@0.28.2)(mockjs@1.1.0)(supports-color@7.2.0)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
+      vite-plugin-qiankun: 1.0.15(typescript@6.0.2)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.6.1)(less@4.9.1(supports-color@7.2.0))(sass@1.109.0)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - esbuild
+      - mockjs
+      - supports-color
 
   '@keyv/bigmap@1.3.1(keyv@5.6.0)':
     dependencies:
@@ -4558,11 +4609,6 @@ snapshots:
       '@vue/shared': 3.5.47
 
   '@vue/shared@3.5.47': {}
-
-  '@vue/tsconfig@0.9.1(typescript@6.0.2)(vue@3.5.47(typescript@6.0.2))':
-    optionalDependencies:
-      typescript: 6.0.2
-      vue: 3.5.47(typescript@6.0.2)
 
   '@vueuse/core@10.11.1(vue@3.5.47(typescript@6.0.2))':
     dependencies:

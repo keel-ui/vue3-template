@@ -18,10 +18,10 @@ printf '%s\n' "$reports"
 
 两个模式的默认页各允许 **4,000,000 字节 raw**。`page-budget.json` 的 `totals` 给出原始、gzip 和 Brotli 大小，`assets` 按原始字节数从大到小排列。只有 raw 参与体积上限判断。离线压缩大小仅供比较，浏览器传输量另行记录。
 
-1. `scripts/check-build-bundle.mjs` 读取路由表，按 `/` 的重定向解析默认页，模板示例为 `/table`。计算包含 `App.vue`、路由表及默认页，独立模式额外包含 `MainLayout.vue`。
-2. `scripts/check-page-budget.mjs` 从 `.vite/manifest.json` 和 `.vite/module-graph.json` 确定入口及源码归属，沿静态依赖递归收集 JS、CSS 和资源。HTML 及其本地脚本、样式等文件一并去重。其他动态路由不自动计入。
+1. `keel-vite postbuild` 读取路由表，按 `/` 的重定向解析默认页，模板示例为 `/table`。计算包含 `App.vue`、路由表及默认页，独立模式额外包含 `MainLayout.vue`。
+2. `@keel-ui/vite-config/budget` 从 `.vite/manifest.json` 和 `.vite/module-graph.json` 确定入口及源码归属，沿静态依赖递归收集 JS、CSS 和资源。HTML 及其本地脚本、样式等文件一并去重。其他动态路由不自动计入。
 3. 若默认页依赖引入重型运行时，即使未超出体积上限也会失败。按模块图的 `engines` 和 `sources` 定位具体产物与引入位置，恢复异步边界。
-4. `scripts/precompress-dist.mjs` 对至少 1,024 字节的可压缩文件生成体积更小的 `.gz`、`.br`。生产检查要求计入预算且达到阈值的可压缩文件同时具有两份非空预压缩产物。
+4. `keel-vite postbuild` 对至少 1,024 字节的可压缩文件生成体积更小的 `.gz`、`.br`。生产检查要求计入预算且达到阈值的可压缩文件同时具有两份非空预压缩产物。
 
 ## 更换默认页面
 

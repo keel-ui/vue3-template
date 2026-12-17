@@ -182,6 +182,28 @@ export function diagnosePackageManifest(pkg, requestedMode = 'auto', files = [])
     });
   }
 
+  if (allDeps['@keel-ui/eslint-config']) {
+    const redundantEslint = [
+      '@eslint/js',
+      '@typescript-eslint/parser',
+      'eslint-config-prettier',
+      'eslint-import-resolver-typescript',
+      'eslint-plugin-import-x',
+      'eslint-plugin-vue',
+      'typescript-eslint',
+      'vue-eslint-parser',
+    ].filter(name => allDeps[name]);
+    if (redundantEslint.length > 0) {
+      findings.push({
+        level: 'warn',
+        code: 'DUPLICATE_ESLINT_PLUGIN_WITH_CONFIG',
+        pkg: redundantEslint.join(', '),
+        version: allDeps['@keel-ui/eslint-config'],
+        message: `已使用 @keel-ui/eslint-config，建议移除重复声明的底层 ESLint 插件（${redundantEslint.join(', ')}）避免版本漂移。`,
+      });
+    }
+  }
+
   const errorCount = findings.filter(f => f.level === 'error').length;
   const warnCount = findings.filter(f => f.level === 'warn').length;
 

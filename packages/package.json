@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist --max-bytes=4000000",
-    "build:standalone": "vite build --mode production.standalone && node ../scripts/precompress-dist.mjs dist && node ../scripts/check-build-bundle.mjs dist --standalone --max-bytes=4000000",
+    "build": "vite build && keel-vite postbuild dist --max-bytes=4000000",
+    "build:standalone": "vite build --mode production.standalone && keel-vite postbuild dist --standalone --max-bytes=4000000",
     "build:check": "pnpm type-check && pnpm build",
     "preview": "vite preview",
     "lint": "pnpm -w lint",
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
+    "@keel-ui/app-runtime": "^3.0.0",
     "@keel-ui/components": "^3.4.0",
     "@keel-ui/hooks": "^3.2.0",
     "@keel-ui/tokens": "^3.1.0",
@@ -29,16 +30,15 @@
     "vue-router": "5.7.1"
   },
   "devDependencies": {
+    "@keel-ui/tsconfig": "^3.0.0",
+    "@keel-ui/vite-config": "^3.0.0",
     "@types/json-bigint": "^1.0.4",
     "@vitejs/plugin-vue": "6.1.1",
-    "@vue/tsconfig": "^0.9.1",
     "esbuild": "0.28.2",
     "less": "^4.9.1",
     "sass": "^1.83.0",
     "typescript": "6.0.2",
     "vite": "8.4.2",
-    "vite-plugin-mock": "^3.0.0",
-    "vite-plugin-qiankun": "^1.0.15",
     "vue-tsc": "3.4.1"
   }
 }

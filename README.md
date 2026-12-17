@@ -47,7 +47,7 @@ pnpm dev
 | 轻量组件 | Keel v3 采用「1 + 3」。默认从 `@keel-ui/components` 具名导入 13 个轻量组件中需要的组件和类型。表格用 `KTable`，表单用 `KFormily` 和 JSON Schema。 |
 | 重型扩展 | `@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview` 各自独立安装，按功能使用 `defineAsyncComponent` 懒加载，避免在启动阶段挂载。 |
 | 样式与主题 | `packages/src/styles/entry.css` 是全局样式入口，由 HTML 加载一次。`packages/src/store/theme.ts` 处理主题变量，页面复用语义 Token。 |
-| 门户集成 | `packages/src/runtime/lifecycle.ts` 负责挂载、更新和卸载，`runtime/router.ts` 负责路由基路径。宿主传参类型见 `packages/src/types/microAppBridge.ts`。 |
+| 门户集成 | `packages/src/main.ts` 调用 `@keel-ui/app-runtime` 的 `bootstrapMicroApp`。生命周期、路由基路径和宿主参数类型 `MicroAppLifecycleProps` 由运行时包提供。 |
 
 新增页面前核对已安装版本的公开导出和 Keel MCP 消费契约。开发规范见 [AGENTS.md](AGENTS.md)。`.agents/skills` 是同步产物，需更新时在根目录执行 `pnpm sync:skills` 并检查差异。
 

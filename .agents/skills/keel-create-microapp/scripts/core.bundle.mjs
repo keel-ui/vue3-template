@@ -1444,7 +1444,7 @@ var BRANCH_PATTERN = /^(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 var DEFAULT_PROXY_TARGET = "http://127.0.0.1:3000";
 var DEFAULT_TEMPLATE_URL = "https://github.com/keel-ui/vue3-template.git";
 var DEFAULT_TEMPLATE_BRANCH = "main";
-var DEFAULT_TEMPLATE_COMMIT = "285dc3f61980f4a7ea96dc6122c64694090f1338";
+var DEFAULT_TEMPLATE_COMMIT = "feecf1fe04cc6628231cf847fd5c382600593db6";
 var TEMPLATE_COMMIT_PATTERN = /^[a-f0-9]{40}$/;
 var DEFAULT_CACHE_DIR_NAME = "keel-frontend-template-cache";
 var DEFAULT_CACHE_DIR = path.join(os.tmpdir(), DEFAULT_CACHE_DIR_NAME);
@@ -2108,6 +2108,25 @@ import { spawn } from "node:child_process";
 import fs3 from "node:fs/promises";
 import path5 from "node:path";
 var OFFICIAL_REGISTRY = "https://registry.npmjs.org";
+var ENGINEERING_FOUNDATION_PACKAGES = /* @__PURE__ */ new Set([
+  "@keel-ui/tsconfig",
+  "@keel-ui/eslint-config",
+  "@keel-ui/vite-config",
+  "@keel-ui/orval-config",
+  "@keel-ui/app-runtime"
+]);
+var TOOLING_PACKAGES = /* @__PURE__ */ new Set([
+  "@keel-ui/create",
+  "@keel-ui/codemod",
+  "@keel-ui/mcp",
+  "@keel-ui/skills",
+  "@keel-ui/skills-cli"
+]);
+var classifyKeelPackage = (pkgName) => {
+  if (ENGINEERING_FOUNDATION_PACKAGES.has(pkgName)) return "engineering";
+  if (TOOLING_PACKAGES.has(pkgName)) return "tooling";
+  return "ui";
+};
 var SINGLE_PKG_TIMEOUT_MS = 5e3;
 var TOTAL_QUERY_TIMEOUT_MS = 15e3;
 var LOCKFILE_REFRESH_TIMEOUT_MS = 45e3;
@@ -2618,6 +2637,7 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
       for (const occ of occurrences) {
         updates.push({
           name: depName,
+          layer: classifyKeelPackage(depName),
           file: occ.relPath,
           from: occ.originalSpec,
           to: occ.originalSpec,
@@ -2671,6 +2691,7 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
         }
         updates.push({
           name: pkgName,
+          layer: classifyKeelPackage(pkgName),
           file: occ.relPath,
           from: occ.originalSpec,
           to: occ.originalSpec,
@@ -2683,6 +2704,7 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
       if (compareSemver(resolvedVersion, currentVer) <= 0 || targetSpec === occ.originalSpec) {
         updates.push({
           name: pkgName,
+          layer: classifyKeelPackage(pkgName),
           file: occ.relPath,
           from: occ.originalSpec,
           to: occ.originalSpec,
@@ -2693,7 +2715,14 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
       }
       if (parseSemverTuple(currentVer)[0] !== parseSemverTuple(resolvedVersion)[0]) {
         warnings.push(`${pkgName} 最新版 ${resolvedVersion} 跨主版本，需要单独迁移`);
-        updates.push({ name: pkgName, file: occ.relPath, from: occ.originalSpec, to: targetSpec, status: "blocked" });
+        updates.push({
+          name: pkgName,
+          layer: classifyKeelPackage(pkgName),
+          file: occ.relPath,
+          from: occ.originalSpec,
+          to: targetSpec,
+          status: "blocked"
+        });
         continue;
       }
       if (queryInfo?.warning && !preferOffline && !warnings.includes(queryInfo.warning)) {
@@ -2706,6 +2735,7 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
       }
       updates.push({
         name: pkgName,
+        layer: classifyKeelPackage(pkgName),
         file: occ.relPath,
         from: occ.originalSpec,
         to: targetSpec,
@@ -2719,12 +2749,18 @@ var syncDependencies = async (targetProjectRoot, options = {}) => {
     if (update.status !== "planned") continue;
     const pkg = fileContents.get(update.file);
     const info = resultMap.get(update.name);
-    const conflicts = checkPeerDependencyConflicts(update.name, info.resolvedVersion, info.peerDependencies, {
+    const visibleDeps = update.file === "package.json" ? { ...root?.dependencies, ...root?.devDependencies } : {
       ...root?.dependencies,
       ...root?.devDependencies,
-      ...pkg.dependencies,
-      ...pkg.devDependencies
-    });
+      ...pkg?.dependencies,
+      ...pkg?.devDependencies
+    };
+    const conflicts = checkPeerDependencyConflicts(
+      update.name,
+      info.resolvedVersion,
+      info.peerDependencies,
+      visibleDeps
+    );
     if (conflicts.length) {
       warnings.push(...conflicts);
       update.status = "blocked";
@@ -2974,14 +3010,24 @@ var readBaseline = async (root, templateCommit) => {
     }
   };
   const manifest = JSON.parse(await read("package.json")) ?? {};
+  const appManifest = JSON.parse(await read("packages/package.json")) ?? {};
   const skills = JSON.parse(await read(".agents/skills/.keel-skills-manifest.json"));
   const lock = await read("pnpm-lock.yaml");
+  const allDeclared = {
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
+    ...appManifest.dependencies,
+    ...appManifest.devDependencies
+  };
+  const foundationEntries = Object.entries(allDeclared).filter(([name]) => ENGINEERING_FOUNDATION_PACKAGES.has(name)).sort(([left], [right]) => left.localeCompare(right));
+  const foundationPackages = foundationEntries.length > 0 ? Object.fromEntries(foundationEntries) : void 0;
   return {
     templateCommit,
     templateVersion: manifest.version ?? null,
     packageManager: manifest.packageManager ?? null,
     skillsVersion: skills?.version ?? null,
-    lockfileSha256: lock && createHash("sha256").update(lock).digest("hex")
+    lockfileSha256: lock && createHash("sha256").update(lock).digest("hex"),
+    ...foundationPackages ? { foundationPackages } : {}
   };
 };
 var generate = async (resolved, options = {}) => {
@@ -3249,6 +3295,7 @@ export {
   DEFAULT_TEMPLATE_BRANCH,
   DEFAULT_TEMPLATE_COMMIT,
   DEFAULT_TEMPLATE_URL,
+  ENGINEERING_FOUNDATION_PACKAGES,
   EXIT_CODES,
   GIT_NETWORK_TIMEOUT_MS,
   HTTP_PROTOCOLS,
@@ -3266,6 +3313,7 @@ export {
   TEMPLATE_URL_PROTOCOLS,
   canonicalizePlan,
   checkPeerDependencyConflicts,
+  classifyKeelPackage,
   compareSemver,
   computePlanHash,
   createPlan,
