@@ -15,7 +15,7 @@ const { isInQiankun } = useQiankun();
 const pageKeepAliveMax = usePageKeepAliveMax();
 const isDev = import.meta.env.MODE.includes('development');
 // 是否在独立部署时强制显示导航布局
-// 在packages/.env.production 里 VITE_STANDALONE_LAYOUT 改为false 单独部署之后，就不显示导航了
+// 独立部署读取 packages/.env.production.standalone。把其中的 VITE_STANDALONE_LAYOUT 改为 false 后，单独部署就不显示导航。
 const showStandaloneLayout = import.meta.env.VITE_STANDALONE_LAYOUT === 'true';
 
 // 是否显示导航布局：非 qiankun 环境下，开发模式或环境变量配置为 true 时显示
