@@ -1,6 +1,6 @@
 /**
  * API 统一导出文件
- * 此文件由 sync-openapi.js 自动生成，请勿手动修改
+ * 通过 pnpm generate:api 更新 generated 目录，本入口统一导出业务客户端。
  */
 
 // Re-export generated API

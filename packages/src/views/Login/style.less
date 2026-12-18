@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: var(--bg-color, #f3f4f7);
+  background: var(--keel-bg-subtle);
   padding: 24px;
 }
 
@@ -11,9 +11,9 @@
   position: relative;
   width: 100%;
   max-width: 500px;
-  background: var(--bg-color-container, #ffffff);
+  background: var(--keel-bg-container);
   border-radius: 12px;
-  border: 1px solid var(--border-color-split, #f0f0f0);
+  border: 1px solid var(--keel-border-secondary);
   box-shadow: 0 10px 25px rgba(var(--text-color-rgb), 0.07);
   padding: 36px 32px;
   transition: all 0.3s ease;
@@ -41,20 +41,20 @@
 
     .brand-icon {
       font-size: 28px;
-      color: var(--primary-color, #3371ff);
+      color: var(--keel-color-primary-6);
     }
   }
 
   .title {
     font-size: 22px;
     font-weight: 600;
-    color: var(--text-color, rgba(0, 0, 0, 0.88));
+    color: var(--keel-text-primary);
     margin: 0 0 8px 0;
   }
 
   .subtitle {
     font-size: 13px;
-    color: var(--text-color-secondary, rgba(0, 0, 0, 0.65));
+    color: var(--keel-text-secondary);
     margin: 0;
     line-height: 1.5;
   }
@@ -64,13 +64,13 @@
   margin-bottom: 22px;
 
   :deep(.ant-segmented) {
-    background: var(--bg-color, #f0f2f5);
+    background: var(--keel-bg-subtle);
     padding: 3px;
     border-radius: 8px;
 
     .ant-segmented-item-selected {
-      background: var(--bg-color-container, #ffffff);
-      color: var(--primary-color, #3371ff);
+      background: var(--keel-bg-container);
+      color: var(--keel-color-primary-6);
       font-weight: 600;
       box-shadow: 0 2px 8px rgba(var(--text-color-rgb), 0.07);
     }
@@ -87,7 +87,7 @@
       justify-content: space-between;
       font-size: 14px;
       font-weight: 500;
-      color: var(--text-color, rgba(0, 0, 0, 0.88));
+      color: var(--keel-text-primary);
       margin-bottom: 8px;
 
       .label-left {
@@ -96,13 +96,13 @@
         gap: 6px;
 
         .anticon {
-          color: var(--primary-color, #3371ff);
+          color: var(--keel-color-primary-6);
         }
       }
 
       .guide-trigger {
         font-size: 12px;
-        color: var(--primary-color, #3371ff);
+        color: var(--keel-color-primary-6);
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -133,7 +133,7 @@
     .guide-title {
       font-size: 12px;
       font-weight: 600;
-      color: var(--primary-color, #3371ff);
+      color: var(--keel-color-primary-6);
       margin-bottom: 6px;
       display: flex;
       align-items: center;
@@ -142,7 +142,7 @@
 
     .guide-desc {
       margin: 0;
-      color: var(--text-color-secondary, rgba(0, 0, 0, 0.65));
+      color: var(--keel-text-secondary);
       font-size: 12px;
       line-height: 1.6;
     }
@@ -152,11 +152,11 @@
       padding-top: 6px;
       border-top: 1px solid rgba(var(--primary-color-rgb), 0.15);
       font-size: 12px;
-      color: var(--text-color-secondary, rgba(0, 0, 0, 0.65));
+      color: var(--keel-text-secondary);
 
       code {
         background: rgba(var(--primary-color-rgb), 0.1);
-        color: var(--primary-color, #3371ff);
+        color: var(--keel-color-primary-6);
         padding: 2px 6px;
         border-radius: 4px;
         font-family: monospace;
@@ -180,12 +180,12 @@
 .footer-tips {
   margin-top: 26px;
   padding-top: 18px;
-  border-top: 1px dashed var(--border-color, #d9d9d9);
+  border-top: 1px dashed var(--keel-border-color);
 
   .tip-title {
     font-size: 12px;
     font-weight: 600;
-    color: var(--text-color, rgba(0, 0, 0, 0.88));
+    color: var(--keel-text-primary);
     margin-bottom: 6px;
   }
 
@@ -195,7 +195,7 @@
 
     li {
       font-size: 12px;
-      color: var(--text-color-secondary, rgba(0, 0, 0, 0.65));
+      color: var(--keel-text-secondary);
       line-height: 1.6;
     }
   }

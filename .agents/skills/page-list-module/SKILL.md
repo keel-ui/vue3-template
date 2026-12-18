@@ -35,19 +35,20 @@ description: 指导实现 Keel UI 标准列表与表格模块，覆盖 KTable/KE
 - 远程分页必须配置 `pageable`、`pagination.remote = true`、`v-model:pagination` 和 `@page-change`；事件参数固定为 `{ current, pageSize }`，禁止读取 `currentPage`。
 - 禁止臆造 `request`/`search-params` 等 Prop，也禁止把实例 `refresh()` 当成远程重新查询；该方法只调用 vxe `updateData()` 刷新当前表格数据，远程查询/重置/刷新必须调用业务 Hook。
 - 查询区使用纵向 `search-content`：`KFormily` 仅渲染字段，查询/重置按钮在外部 `.xxx__search-actions` 独占下一行并右对齐。
-- 新增、导入、批量操作等主操作直接放入 `#toolbar-right` 插槽即可自动渲染；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**（开启后组件库会自动处理右侧按钮与列设置图标之间的间距，无需业务侧手写 `margin-right`）。
+- 新增、导入、批量操作等主操作在 `KTable` 中直接放入 `#toolbar-right` 插槽即可自动渲染；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**（开启后组件库会自动处理右侧按钮与列设置图标之间的间距，无需业务侧手写 `margin-right`）。
+- `KEditTable` 的自定义工具栏放在表格外部，不使用 `#toolbar-right`，同一新增动作只保留一个入口。
 - 删除等危险操作默认使用 `actionConfig.buttons[].isConfirm` 按钮项气泡确认，禁止默认使用居中 `Modal.confirm`。
 - 列定义、状态映射和筛选配置放入 `constant.ts`；超过 10 行的列不得内联在 `index.vue`。
 - **国际化与多语言适配规范**：
   - 在支持国际化的项目中，严禁在 `constant.ts`、模板或 Hook 中硬编码中文；
-  - 表格列定义采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createRowActions(handlers, t): KTableActionConfig`，在 SFC 中通过 `computed` 响应式提供给 `KTable`；
+  - 表格列定义采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createActionConfig(handlers, t): KTableActionConfig`，在 SFC 中通过 `computed` 响应式提供给 `KTable`；
   - 查询卡片中的查询与重置按钮必须绑定 `{{ $t('common.search') }}` 与 `{{ $t('common.reset') }}`；
   - 表格分页器必须声明 `showTotal: (total: number) => t('common.total', { total })`（或在 Hook/computed 中由当前语言派生），确保语言切换时中英文总数提示正常联动；
   - 表格工具栏主操作按钮必须通过 `{{ $t('common.create') }}`、`{{ $t('common.batchDelete') }}` 绑定多语言词条。
 - 长整型 ID 保持字符串透传，禁止 `Number()`/`parseInt()` 等会丢失精度的转换；页码、状态值等普通 number 按真实生成类型使用。
 - 可编辑表格、扩展属性、行内新增/删除行必须优先使用 `KEditTable`（禁止使用 `a-table` 手搓），并通过 MCP `get_component_docs({ name: 'KEditTable' })` 核对列配置与校验 API。
 - 自适应表格高度必须使用 `@keel-ui/hooks` 的 `useTableHeight(tableAreaRef, { withPagination, withToolbar })`，配合 `v-if="isReady"` 避免首帧闪动与双滚动条。
-- **消费契约核对**：从 `@keel-ui/table` 具名导入 `KTable` / `KEditTable`。用 `resolve_keel_imports` 核对样式和依赖，再用 `validate_keel_code` 审计列表与表格配置。
+- **消费契约核对**：从 `@keel-ui/components` 具名导入 `KTable` / `KEditTable`。用 `resolve_keel_imports` 核对样式和依赖，再用 `validate_keel_code` 审计列表与表格配置。
 - 禁止使用 `if (res?.success)` 包裹成功逻辑，也禁止在 `else`/`catch` 重复调用 `message.error`；mutator 已对 `success === false` 提示并 reject。
 
 ## 标准代码骨架

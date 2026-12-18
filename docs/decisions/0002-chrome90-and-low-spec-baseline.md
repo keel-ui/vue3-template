@@ -11,7 +11,7 @@
 ## 决策
 
 1. **构建目标统一**：微应用及独立构建都显式指定 `target: 'chrome90'` 和 `cssTarget: 'chrome90'`，见 [0003](./0003-vite8-and-keel-v3.md)。
-2. **轻量定向补丁**：不全量引入庞大的 core-js，仅通过 `packages/src/polyfills/chrome90.ts` 定向打补丁补齐 Chrome 90 缺失的运行环境方法。
+2. **轻量定向补丁**：不全量引入庞大的 core-js，仅通过 `@keel-ui/app-runtime/polyfills/chrome90` 定向打补丁补齐 Chrome 90 缺失的运行环境方法。
 3. **样式与色彩兼容**：避免在 Less/CSS 中使用低版本不支持的现代特性（如 `color-mix()`），主题变量统一注入 RGB 通道通过 `rgba(var(--primary-color-rgb), 0.1)` 动态派生。
 4. **有界页面缓存**：`App.vue` 和 `layout/MainLayout.vue` 的 `<keep-alive>` 必须统一设置设备感知的最大缓存上限，杜绝无限制页面堆积。
 5. **产物双压缩**：所有构建流均生成 `.gz` 与 `.br` 预压缩包，部署端支持静态协商返回。

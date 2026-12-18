@@ -28,3 +28,15 @@ test('Vue 模板仅限制直接使用的 Ant 表格，保留 KTable', async () =
     assert.equal(result.messages.some(m => m.ruleId === 'vue/no-restricted-html-elements'), tag !== 'KTable', tag);
   }
 });
+
+test('业务入口强制脚本优先、150 行上限和主题颜色', async () => {
+  const { fixedColors } = await import('./check-theme-colors.mjs');
+  const [result] = await eslint.lintText('<template><div /></template>\n<script setup lang="ts">\n' + '\n'.repeat(150) + '</script>', {
+    filePath: 'packages/src/views/Orders/index.vue',
+  });
+  for (const rule of ['vue/block-order', 'max-lines']) {
+    assert.ok(result.messages.some(m => m.ruleId === rule && m.severity === 2), rule);
+  }
+  assert.equal(fixedColors('.x { background: linear-gradient(#fff, rgb(1,2,3)); }').length, 2);
+  assert.deepEqual(fixedColors('#abc { color: rgba(var(--primary-color-rgb), 0.15); }'), []);
+});

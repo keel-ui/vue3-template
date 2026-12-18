@@ -59,12 +59,12 @@ const handleSelect = async ({ key }: { key: string | number }) => {
   height: 100%;
   cursor: pointer;
   font-size: 14px;
-  color: var(--text-color, rgba(0, 0, 0, 0.65));
+  color: var(--keel-text-secondary);
   transition: all 0.3s;
 
   &:hover {
-    color: var(--primary-color, #1890ff);
-    background: rgba(0, 0, 0, 0.025);
+    color: var(--keel-color-primary-6);
+    background: var(--keel-bg-hover);
   }
 
   .locale-icon {
@@ -83,7 +83,7 @@ const handleSelect = async ({ key }: { key: string | number }) => {
   min-width: 90px;
 
   .check-icon {
-    color: var(--primary-color, #1890ff);
+    color: var(--keel-color-primary-6);
     margin-left: 12px;
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: ktree-usage
-description: 指导 Keel UI 左树右表、组织树、分类树、目录树和节点管理页使用 @keel-ui/core 的 KTree，覆盖 fieldNames 字段映射、搜索过滤、受控选中、节点动作、删除确认、虚拟滚动和自适应高度；当生成或修改树形筛选、左树右表、树搜索或树节点操作时使用。
+description: 指导 Keel UI 左树右表、组织树、分类树、目录树和节点管理页使用 @keel-ui/components 的 KTree，覆盖 fieldNames 字段映射、搜索过滤、受控选中、节点动作、删除确认、虚拟滚动和自适应高度；当生成或修改树形筛选、左树右表、树搜索或树节点操作时使用。
 ---
 
 # KTree 使用
@@ -25,7 +25,7 @@ description: 指导 Keel UI 左树右表、组织树、分类树、目录树和�
 
 ## 硬约束（禁止/必须）
 
-- 从 `@keel-ui/core` 导入 `KTree`、`KTreeActionItem` 等真实导出；高度使用 `@keel-ui/hooks` 的 `useTreeHeight`。
+- 从 `@keel-ui/components` 导入 `KTree`、`KTreeActionItem` 等真实导出；高度使用 `@keel-ui/hooks` 的 `useTreeHeight`。
 - 数据字段不一致时配置 `fieldNames`，不为了改名重复递归复制树数据。
 - 搜索使用 `filterable + v-model:searchValue`；受控选中使用 `v-model:selectedKeys`。
 - 普通节点菜单使用 `showActions + getNodeActions`，并监听 `@action`。`KTreeActionItem` 只支持 `key/label/icon/disabled/danger`，禁止臆造 `isConfirm/click` 等字段。
@@ -40,7 +40,7 @@ description: 指导 Keel UI 左树右表、组织树、分类树、目录树和�
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { KTree, type KTreeActionItem } from '@keel-ui/core';
+import { KTree, type KTreeActionItem } from '@keel-ui/components';
 import { useTreeHeight, KTREE_SEARCH_HEIGHT } from '@keel-ui/hooks';
 
 /** 树节点数据。 */
@@ -115,7 +115,7 @@ const handleTreeAction = ({ key, node }: { key: string; node: TreeNode }) => {
 </template>
 ```
 
-`Popconfirm` 从 `ant-design-vue` 导入，`KButton` 从 `@keel-ui/core` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
+`Popconfirm` 从 `ant-design-vue` 导入，`KButton` 从 `@keel-ui/components` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
 
 ## 交付检查清单
 

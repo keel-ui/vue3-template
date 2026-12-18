@@ -4,7 +4,7 @@
 
 微应用和独立部署共用 `packages/vite.config.ts`。默认将 JavaScript 和 CSS 的编译目标设为 `chrome90`。已确认终端范围的新项目可以选择 `VITE_BROWSER_TARGET=baseline-widely-available`。切换时需同时复测两种运行方式，仍有 Chrome 90 用户的项目保留默认值。
 
-编译目标只控制语法转换。`packages/src/polyfills/chrome90.ts` 在应用启动前按需补齐缺失的数组方法。新增浏览器 API 时要在目标终端验证。主色透明态可以用 `rgba(var(--primary-color-rgb), 0.1)` 派生，RGB 通道随主题更新，避免旧浏览器丢失交互色。
+编译目标只控制语法转换。`@keel-ui/app-runtime/polyfills/chrome90` 在应用启动前按需补齐缺失的数组方法。新增浏览器 API 时要在目标终端验证。主色透明态可以用 `rgba(var(--primary-color-rgb), 0.1)` 派生，RGB 通道随主题更新，避免旧浏览器丢失交互色。
 
 ## 入口、路由与缓存
 
@@ -21,7 +21,7 @@ qiankun 可以将 HTML 引用的样式内联。若应用脚本再次静态导入
 
 ## 生产验收
 
-`bundleGraph.ts` 输出模块与产物的对应关系。预算检查结合 Vite manifest 和 HTML 引用统计默认页，两个部署模式均以 4,000,000 字节原始资源为上限。独立部署额外计入布局。详见[性能验收步骤](../../PERFORMANCE.md)。
+`@keel-ui/vite-config` 的 `createBundleGraphPlugin` 输出模块与产物的对应关系。预算检查结合 Vite manifest 和 HTML 引用统计默认页，两个部署模式均以 4,000,000 字节原始资源为上限。独立部署额外计入布局。详见[性能验收步骤](../../PERFORMANCE.md)。
 
 在宿主中反复执行挂载、切换、卸载和重挂载，检查主题与语言隔离、历史导航、懒加载样式和表格交互。再用目标浏览器核验独立部署深链接和低配终端缓存表现。分别记录本地模拟宿主、真实门户和目标浏览器结果。
 

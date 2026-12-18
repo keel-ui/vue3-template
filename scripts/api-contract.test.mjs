@@ -389,3 +389,41 @@ test('api-transformer 兼容后端插件缺失路径参数、重复参数与 pat
     }
   });
 });
+
+test('401 按宿主、独立部署与本地前缀跳转，连续请求只跳转一次', async () => {
+  const { build } = requireApp('vite');
+  const { runInNewContext } = await import('node:vm');
+  for (const mode of ['production.standalone', 'development']) {
+    const result = await build({
+      root: join(repo, 'packages'),
+      configFile: false,
+      mode,
+      envFile: false,
+      define: {
+        'import.meta.env.VITE_STANDALONE_DEPLOY': JSON.stringify(String(mode === 'production.standalone')),
+        'import.meta.env.VITE_ACTIVE_RULE': JSON.stringify('/subApp/example/'),
+      },
+      logLevel: 'error',
+      plugins: [{
+        name: 'isolate-login-effects',
+        enforce: 'pre',
+        resolveId(id) {
+          if (['@/locales', './message', '@keel-ui/utils'].includes(id)) return '\0effects';
+        },
+        load(id) {
+          if (id === '\0effects') return 'export const t=k=>k,customMessage={error(){}},clearAuthInfo=()=>{}';
+        },
+      }],
+      build: { write: false, target: 'chrome90', lib: { entry: join(repo,'packages/src/utils/errorHandler.ts'), name: 'handler', formats: ['iife'] } },
+    });
+    for (const embedded of [false, true]) {
+      const paths = [];
+      const window = { __POWERED_BY_QIANKUN__: embedded, location: { pathname: '/table', hash: '', assign: value => paths.push(value) } };
+      const ctx = { window, setTimeout: fn => fn() };
+      runInNewContext(result[0].output[0].code, ctx);
+      ctx.handler.handleHttpError(401);
+      ctx.handler.handleHttpError(401);
+      assert.deepEqual(paths, [embedded || mode === 'production.standalone' ? '/login' : '/subApp/example/login']);
+    }
+  }
+});

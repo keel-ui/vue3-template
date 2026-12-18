@@ -2,35 +2,35 @@
 
 <!-- 由 Contract IR 自动生成。执行 pnpm generate:skill-contract 更新。 -->
 
-领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview`。聚合入口：`@keel-ui/components`。
+领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview`。默认使用 `@keel-ui/components` 及其样式入口。以下按归属分组，切换到领域包须显式声明直接依赖并使用该包的样式入口。
 
 ## `@keel-ui/core`
 
 | 组件 | 样式入口 | 聚合包公开 | 加载 |
 | --- | --- | --- | --- |
-| `AuthorityDropdown` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KButton` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KCard` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KConfigProvider` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KConditionBuilder` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KCron` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KFileImport` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KMonthCalendar` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KSplitPane` | `@keel-ui/core/style.css` | 是 | 常规 |
-| `KTree` | `@keel-ui/core/style.css` | 是 | 常规 |
+| `AuthorityDropdown` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KButton` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KCard` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KConfigProvider` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KConditionBuilder` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KCron` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KFileImport` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KMonthCalendar` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KSplitPane` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KTree` | `@keel-ui/components/style.css` | 是 | 常规 |
 
 ## `@keel-ui/table`
 
 | 组件 | 样式入口 | 聚合包公开 | 加载 |
 | --- | --- | --- | --- |
-| `KEditTable` | `@keel-ui/table/style.css` | 是 | 常规 |
-| `KTable` | `@keel-ui/table/style.css` | 是 | 常规 |
+| `KEditTable` | `@keel-ui/components/style.css` | 是 | 常规 |
+| `KTable` | `@keel-ui/components/style.css` | 是 | 常规 |
 
 ## `@keel-ui/formily`
 
 | 组件 | 样式入口 | 聚合包公开 | 加载 |
 | --- | --- | --- | --- |
-| `KFormily` / `KeelFormily` | `@keel-ui/formily/style.css` | 是 | 常规 |
+| `KFormily` / `KeelFormily` | `@keel-ui/components/style.css` | 是 | 常规 |
 
 ## `@keel-ui/monaco`
 

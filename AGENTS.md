@@ -23,6 +23,7 @@
 ```text
 packages/src/views/{ModuleName}/
 ├── index.vue                 # 主组件：仅负责组合 Hooks 和渲染视图模板 (≤150行)
+├── types.ts                  # 独立业务类型（按需）
 ├── constant.ts               # 表格列配置、createActionConfig、枚举映射、静态 Formily Schema
 ├── hooks/                    # 业务逻辑 Composables (useXxxList.ts / useXxxForm.ts)
 ├── components/               # 页面私有弹窗/抽屉/拆分子组件

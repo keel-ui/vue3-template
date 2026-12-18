@@ -43,19 +43,21 @@ description: 从 OpenAPI 契约推导 KeelSurfaceSpec，或用 Spec-First 整页
 
 ### 操作顺序
 
-1. 将 OpenAPI 对象放入 `infer_ui_spec` 的 `openapi`。存在多个资源时按 `candidateResources` 指定 `resource` 重试。按需指定 `kind`、`moduleName`、`title`，不需要导出时传 `includeExport: false`。没有文档时使用预设或从 Catalog 组合节点和示例数据。
-2. 对照业务 Orval 产物逐个核实 `matchedOperations`、`precisionProtectedFields`、`request.args` 的顺序与 `request.response` 的解包路径。检查 `diagnostics` 和 `forms`。迭代时用 `verify_ui_spec` 校验修改后的 Spec，可附加 JSON Pointer `add`、`replace`、`remove` 补丁，并将补丁应用到本地副本。
-3. 将通过验证的版本传给 `preview_keel_schema`，设置 `type: "surface"`。请用户确认筛选、分页、表单模式、导出入口和主题，预览不发真实业务请求。
-4. 用户确认后将同一份 Spec 传给 `compile_ui_spec`。默认 `importMode: "meta"`，独立领域包项目传 `importMode: "domain"`。用 `resolve_keel_imports` 复核时传同一模式和直接依赖。传 `apiImportPath: "@/api/orders"` 使用真实具名导出。若项目只导出工厂，另传 `apiStyle: "factory"` 和实际的 `apiFactoryName`。不传导入路径时保留 mock。传 `i18nNamespace` 可生成简繁英同键词条骨架。
-5. 要求 `allAuditPassed` 为真并检查每个文件的诊断。将 `packages/src/locales/` 下的文件按项目根路径合并并译审，其他文件落到页面模块目录。核对依赖和样式清单，运行类型检查、构建，浏览器联调成功与失败分支。尊重 mutator 统一错误处理，Blob 下载使用 `handleBlobResponse`。
+> **能力边界说明**：MCP 已注册的工具仅有 `infer_ui_spec`、`verify_ui_spec`、`preview_keel_schema`、`compile_ui_spec`（以及资源 `keel://spec/catalog`）。`planRequirementContract`、`verifyOrvalClientAlignment`、`planSurfaceIntegration` 是 `@keel-ui/ui-spec` 导出的 JS/TS 纯函数（**并非 MCP 工具**），`scripts/automation/surface-integrate.mjs` 是 `keel-ui` 组件库仓库脚本。下游业务微应用未安装 `@keel-ui/ui-spec` 或未检出 `keel-ui` 仓时，按下列微应用兜底步骤执行，禁止把上述函数名当作 MCP 工具调用。
+
+1. **需求核验与防猜测**：先将需求整理为结构化契约，核验字段来源、读写方向、权限码、删除目标、审批流转与金额精度（在 `keel-ui` 仓或已安装 `@keel-ui/ui-spec` 的自动化脚本中可调用 SDK 函数 `planRequirementContract`；普通微应用直接按清单人工核验）。缺失关键确认项时允许独立只读预览，但阻断受影响写操作并输出最小问题集；协议无法表达的约束留在配套清单，禁止往 Spec 偷加字段。
+2. **OpenAPI 推导与客户端对齐**：将脱敏 OpenAPI 对象放入 MCP 工具 `infer_ui_spec` 的 `openapi`。多资源时按 `candidateResources` 指定 `resource` 重试。在业务仓执行 `pnpm generate:api` 后，静态核对真实 Orval 客户端（支持 `named` 与 `factory`），验证导出存在性、参数顺序、Blob 选项与响应解包路径（在自动化脚本中可调用 `@keel-ui/ui-spec` 的 `verifyOrvalClientAlignment`；普通微应用直接静态阅读生成的客户端与 `schemas/*.ts` 核对），绝不以 OpenAPI 操作名代替真实导出证据，也不执行目标模块。
+3. **预览与摘要确认**：用 MCP 工具 `verify_ui_spec` 校验 Spec（支持 JSON Pointer `add`/`replace`/`remove` 补丁）并记录返回的 `specVersion` 与 `specDigest`（`sha256:...`）。将通过验证的版本传给 MCP 工具 `preview_keel_schema({ type: "surface", spec })`，请用户确认筛选、分页、表单模式、导出入口与变更 Diff，预览不发真实业务请求。
+4. **编译与安全二次生成**：用户确认后将同一份 Spec 及 `expectedSpecDigest` 传给 MCP 工具 `compile_ui_spec`（默认 `importMode: "meta"`，独立领域包传 `"domain"`；传 `apiImportPath` 绑定真实客户端并关闭 mock fallback，工厂模式另传 `apiStyle: "factory"` 与 `apiFactoryName`；传 `i18nNamespace` 生成简繁英词条骨架）。要求 `allAuditPassed` 为真。落盘时，若有本地 `keel-ui` 仓可通过 `scripts/automation/surface-integrate.mjs --dry-run`（底层调用 `@keel-ui/ui-spec` 的 `planSurfaceIntegration`）区分新增、无变化、可安全更新与人工冲突；纯业务微应用则将 `compile_ui_spec` 返回的文件逐项与本地比对后手工合入，保留人工修改与独立手写扩展点（如 `hooks/use<Module>Extensions.ts`）；共享路由仅合并明确归属标记块，否则采用手工接入片段。
+5. **工程门禁与浏览器联调**：在业务仓依次执行 `pnpm type-check`、`pnpm lint:check`、`pnpm check:i18n` 与 `pnpm build`，在真实浏览器联调成功、失败（mutator 单次提示、保留表单输入）、乱序响应、权限受限与 Blob 导出（含 JSON 业务错误不下载假文件）。完整命令、提示词与排障手册见 `references/business-automation-workflow.md`。
 
 ## 交付检查清单
 
-- [ ] 同一份通过校验的 Spec 用于预览与落盘。
-- [ ] 表单沙盒、逐文件严格审计、类型检查与交互检查均已通过。
-- [ ] 按 `dependencies.packages` 和样式清单接入，保留本地 `hooks/surfaceRuntime.ts`。普通编译页面无需安装 `@keel-ui/ui-spec`，只有显式使用 `KSpecRenderer` 时才需要该包。
-- [ ] 真实 API、样式与适配器已按业务仓契约接入。
+- [ ] 缺失权限码、删除目标、审批流转或金额精度时已阻断写操作并向对应责任方确认，未做静默猜测。
+- [ ] 预览确认与编译落盘共享同一份 `specDigest`，且真实 Orval 客户端静态对齐无错误。
+- [ ] 表单沙盒、逐文件严格审计、类型检查、Lint、三语检查、构建与真实浏览器正反例均已通过。
+- [ ] 二次生成已通过基线清单保护人工修改与独立手写扩展点，普通编译页面零 `@keel-ui/ui-spec` 运行时依赖。
 
 ## 失败兜底策略
 
-根据诊断路径修正最小字段并重新验证。MCP Apps 宿主不可用时，用 `KSpecRenderer` 在本地 Vue 环境打开同一份 Spec。协议覆盖不了的界面交给页面生成工作流。
+根据诊断码和路径修正最小字段并重新验证（详见 `references/business-automation-workflow.md`）。MCP Apps 宿主不可用时，用 `KSpecRenderer` 在本地 Vue 环境打开同一份 Spec。协议覆盖不了的复杂交互收敛至独立手写扩展 Hook 或交由 `keel-ui-business-page-generation` 直接编排。

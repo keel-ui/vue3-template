@@ -31,11 +31,11 @@ description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型�
 
 应用入口引入 `@keel-ui/tokens/tokens.css`。在 [生成的 Token 图谱](../keel-ui-business-page-generation/references/tokens-map.md) 或 MCP `query_design_tokens` 中按语义查值。色差反查可辅助设计对齐，状态与颜色用途仍由设计语义决定。
 
-从动态主色派生透明背景与焦点环：
+Chrome 90 默认使用主题层随换肤同步的 `--primary-color-rgb` 三通道值。缺少该变量时先在主题层补齐。仅在已确认支持的目标或有回退的 `@supports` 内使用 `color-mix()`。
 
 ```less
-background: color-mix(in srgb, var(--keel-color-primary-6) 10%, transparent);
-box-shadow: 0 0 0 3px color-mix(in srgb, var(--keel-color-primary-6) 15%, transparent);
+background: rgba(var(--primary-color-rgb), 0.1);
+box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.15);
 ```
 
 ## 硬约束（禁止/必须）
@@ -68,13 +68,13 @@ box-shadow: 0 0 0 3px color-mix(in srgb, var(--keel-color-primary-6) 15%, transp
 
   &.is-selected {
     color: var(--keel-color-primary-6);
-    background: color-mix(in srgb, var(--keel-color-primary-6) 10%, transparent);
+    background: rgba(var(--primary-color-rgb), 0.1);
     border-color: var(--keel-color-primary-6);
   }
 
   &:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--keel-color-primary-6) 15%, transparent);
+    box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.15);
   }
 }
 ```

@@ -15,7 +15,7 @@
     "preview": "cd packages && pnpm preview",
     "lint": "eslint packages/src packages/vite.config.ts scripts --fix --cache --cache-location node_modules/.cache/eslint/",
     "lint:fix": "eslint packages/src packages/vite.config.ts scripts --fix --cache --cache-location node_modules/.cache/eslint/",
-    "lint:check": "eslint packages/src packages/vite.config.ts scripts",
+    "lint:check": "eslint packages/src packages/vite.config.ts scripts && node scripts/check-theme-colors.mjs",
     "format": "prettier --write --cache --cache-location node_modules/.cache/prettier/.prettier-cache packages/src/",
     "format:check": "prettier --check packages/src/",
     "type-check": "pnpm -C packages type-check",

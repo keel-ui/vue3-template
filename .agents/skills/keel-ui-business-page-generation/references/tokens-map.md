@@ -34,4 +34,4 @@
 | `--keel-shadow-sm` | shadow | `0 1px 2px 0 rgb(0 0 0 / 5%)` | `0 1px 2px 0 rgb(0 0 0 / 35%)` |
 | `--keel-shadow-md` | shadow | `0 4px 12px 0 rgb(0 0 0 / 8%)` | `0 4px 16px 0 rgb(0 0 0 / 45%)` |
 
-透明背景示例 `color-mix(in srgb, var(--keel-color-primary-6) 12%, transparent)`。颜色声明来自 Token 样式入口，派生值跟随运行时主题。
+透明背景示例 `rgba(var(--primary-color-rgb), 0.12)`。Chrome 90 由应用主题层在初始化和换肤时同步 RGB 通道。

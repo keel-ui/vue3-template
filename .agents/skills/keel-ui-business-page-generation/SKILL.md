@@ -41,7 +41,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ## 硬约束（禁止/必须）
 
-- 生成页面前必须先判定组件来源：以 `resolve_keel_imports` 返回的所属领域包与样式为准。
+- 生成页面前必须先判定组件来源：以 `resolve_keel_imports` 按项目依赖返回的导入入口与样式为准。
 - 表单默认使用 `KFormily + JSON Schema`，业务代码禁止导入 `@formily/antdv` UI 组件。
 - 所有 `KFormily` 横向业务表单必须显式设置固定 `labelWidth` 与 `labelAlign: 'right'`，并使用 `FormLayout -> FormGrid -> 字段` 响应式结构；禁止用 `minColumns: maxColumns` 固定列数破坏响应式。
 - 标准列表/CRUD 查询区必须采用 `KCard -> search-content -> search-form(KFormily) + search-actions(KButton 查询/重置)` 的纵向布局；按钮行独占下一行并右对齐，缩放或窄屏字段换行后仍位于搜索卡片右下角。
@@ -52,7 +52,8 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 编辑表格默认使用 `KEditTable`；需求出现“编辑表格/添加行/删除行/行内下拉”时禁止直接用 `a-table` 手搓。
 - 左树右表优先使用 `KSplitPane + KCard + KTree + KTable`，高度使用 `useTreeHeight/useTableHeight`。
 - 标准列表必须使用 `KTable` 真实 API：`:data`、`:columns`、`:loading`、`pageable`、`v-model:pagination`、`@page-change`；禁止臆造 `request/search-params` 等 Prop。实例 `refresh()` 只刷新当前 vxe 表格数据，远程重新查询必须调用业务 Hook。
-- 新增/导入/批量操作等主操作直接放入 `#toolbar-right` 插槽；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**。
+- 新增/导入/批量操作等主操作在 `KTable` 中直接放入 `#toolbar-right` 插槽；**无需配置 `:toolbar-config="{ custom: true }"`**，避免无端展示列设置图标；**仅在业务明确需要列设置时才传入 `:toolbar-config="{ custom: true }"`**。
+- `KEditTable` 的自定义工具栏放在表格外部，不使用 `#toolbar-right`，同一新增动作只保留一个入口。
 - 删除确认默认使用 `KTable actionConfig.buttons[].isConfirm` 按钮项或 AntDV `Popconfirm` 气泡确认，禁止默认使用居中 `Modal.confirm`。
 - 样式抽离到 `style.less`，在 SFC 中使用 `<style scoped lang="less">@import './style.less';</style>`。
 - `index.vue` 原则上不超过 150 行；状态、API、副作用和处理方法进入 `hooks/`，列定义和静态配置进入 `constant.ts`。
@@ -62,7 +63,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 - 页面包含导出、报表、模板或附件下载时必须遵循 `file-export-download`，使用 `handleBlobResponse(res.data, res.headers)`，并检查生成方法是否已包含 `responseType: 'blob'`。
 - **全链路国际化工厂函数规范（Critical）**：
   - 若当前项目支持或启用了多语言（存在 `locales/` 目录或依赖了 `vue-i18n`），页面开发必须全链路遵循国际化规范，**严禁在模板、`constant.ts` 或 Hook 中硬编码中文**；
-  - 表格列定义统一采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createRowActions(handlers, t): KTableActionConfig`；
+  - 表格列定义统一采用 `createColumns(t)` 工厂函数，操作列采用项目内工厂 `createActionConfig(handlers, t): KTableActionConfig`；
   - 分页 `pagination` 必须绑定 `showTotal: (total: number) => t('common.total', { total })`；
   - 查询/编辑表单 Schema 采用 `createSearchSchema(t)` / `createFormSchema(t)` 工厂函数并由 `computed` 驱动；
   - 页面所有操作按钮（查询、重置、新增、批量操作等）必须使用多语言词条；
@@ -72,7 +73,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ### 统一消费与构建契约
 
-- Vue 组件使用领域包的具名导入，轻量聚合入口可用于既有业务。扩展安装和样式加载见 [重型扩展](../keel-heavy-extensions/SKILL.md)。
+- 轻量组件及类型默认从 `@keel-ui/components` 具名导入。仅精细按需时使用领域包，并显式声明对应直接依赖。扩展安装和样式加载见 [重型扩展](../keel-heavy-extensions/SKILL.md)。
 - 用 `get_consumption_contract` 核对目标版本，按需加载主题包、组件样式及直接 peer。旧工程升级见 [v3 迁移](../keel-v3-migration/SKILL.md)。
 
 ## 标准代码骨架
@@ -106,8 +107,7 @@ src/views/{module-name}/
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
-import { KButton, KCard } from '@keel-ui/core';
-import { KTable } from '@keel-ui/table';
+import { KButton, KCard, KTable } from '@keel-ui/components';
 import { useTableHeight } from '@keel-ui/hooks';
 import { TABLE_COLUMNS } from './constant';
 import { useRuleList } from './hooks/useRuleList';
@@ -151,7 +151,7 @@ const openCreate = (): void => {
 
 ## 交付检查清单
 
-- [ ] 已按解析出的领域包复用组件、Hooks 与 Utils。
+- [ ] 已按解析出的入口复用组件、Hooks 与 Utils。
 - [ ] `index.vue` 不超过 150 行，业务逻辑、常量、列配置和样式已按职责拆分。
 - [ ] 未出现未导出的 K 前缀组件。
 - [ ] 未导入 `@formily/antd-v3`、`@formily/antd` 或业务层 `@formily/antdv` UI 组件。

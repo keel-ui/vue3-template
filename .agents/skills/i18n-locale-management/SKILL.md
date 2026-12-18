@@ -34,7 +34,7 @@ Locale 请求头使用完整应用代码。门户 DTO 只传可序列化的 loca
 5. 先确认应用切换策略。采用整页重载的业务允许静态 t() 配置，必须在语言初始化完成后再加载该模块；采用热切换的页面/组件才要求 Schema、columns、actionConfig 等响应式求值。不批量改造无热切换需求的旧业务。
 6. 登录页热切换；包含旧微应用的系统内部默认采用确认后的平滑整页重载（路线 C）。确认取消时不改状态；确认重载后保留 URL 与认证，但不承诺保留未保存输入、撤销栈或组件实例。仅在明确选择热切换的场景中，禁止用 locale key 重建表单/路由/表格来掩盖同步缺陷。
 7. 独立模式可见的菜单、登录页、404、空态同样需要翻译。路由保留稳定 path/name，渲染端读取 meta.i18nKey 或已注册的 title key；仅用于内部匹配且从不显示的元数据无需翻译。
-8. 不将全部组件库动态导入当作语言适配。应用可从 `@keel-ui/core/locale` 与目标语言子路径导入；不能提交开发者本机绝对路径依赖。
+8. 不将全部组件库动态导入当作语言适配。应用可从 `@keel-ui/components/locale` 与目标语言子路径导入；不能提交开发者本机绝对路径依赖。
 9. 未经核验，不得宣称“全部组件完全支持”或“零运行时开销”。区分组件按钮、第三方引擎、业务配置、后端数据与插件词典。
 
 ## 切换策略与生命周期
@@ -80,13 +80,13 @@ export const columns = [{ field: 'name', title: t('user.name') }];
 ```typescript
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { KTableActionConfig } from '@keel-ui/table';
-import { createColumns, createSchema, createRowActions } from './constant';
+import type { KTableActionConfig } from '@keel-ui/components';
+import { createColumns, createSchema, createActionConfig } from './constant';
 
 const { t } = useI18n();
 const columns = computed(() => createColumns(t));
 const schema = computed(() => createSchema(t));
-const actions = computed<KTableActionConfig>(() => createRowActions(handlers, t));
+const actions = computed<KTableActionConfig>(() => createActionConfig(handlers, t));
 ```
 
 ```typescript

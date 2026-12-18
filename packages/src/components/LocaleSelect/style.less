@@ -5,17 +5,17 @@
   padding: 0 12px;
   height: 100%;
   cursor: pointer;
-  color: var(--text-color, rgba(0, 0, 0, 0.65));
+  color: var(--keel-text-secondary);
   transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
   user-select: none;
 
   &:hover,
   &.is-open {
-    color: var(--primary-color, #1890ff);
-    background: rgba(0, 0, 0, 0.025);
+    color: var(--keel-color-primary-6);
+    background: var(--keel-bg-hover);
 
     .arrow-icon {
-      color: var(--primary-color, #1890ff);
+      color: var(--keel-color-primary-6);
     }
   }
 
@@ -33,7 +33,7 @@
     line-height: 1;
 
     &.spin {
-      color: var(--primary-color, #1890ff);
+      color: var(--keel-color-primary-6);
     }
   }
 
@@ -46,7 +46,7 @@
 
   .arrow-icon {
     font-size: 10px;
-    color: var(--text-color-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--keel-text-secondary);
     transition:
       transform 0.25s ease,
       color 0.25s ease;
@@ -67,6 +67,6 @@
 
   .check-icon {
     font-size: 12px;
-    color: var(--primary-color, #1890ff);
+    color: var(--keel-color-primary-6);
   }
 }

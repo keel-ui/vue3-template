@@ -114,7 +114,7 @@ const visibleRoutes = computed(() => {
 <style scoped lang="less">
 .main-layout {
   height: 100%;
-  background-color: #f0f2f5;
+  background-color: var(--keel-bg-subtle);
 }
 
 .header {
@@ -124,8 +124,8 @@ const visibleRoutes = computed(() => {
   width: 100%;
   height: 64px;
   padding: 0;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+  background: var(--keel-bg-container);
+  box-shadow: var(--keel-shadow-md);
   display: flex;
   /* justify-content: center; Removed to fill width */
 
@@ -152,7 +152,7 @@ const visibleRoutes = computed(() => {
 
   .logo-icon {
     font-size: 28px;
-    color: #1890ff;
+    color: var(--keel-color-primary-6);
     margin-right: 12px;
     display: flex;
     align-items: center;
@@ -161,8 +161,8 @@ const visibleRoutes = computed(() => {
   .brand-text {
     font-size: 20px;
     font-weight: 600;
-    color: #001529;
-    background: linear-gradient(45deg, #1890ff, #001529);
+    color: var(--keel-text-primary);
+    background: linear-gradient(45deg, var(--keel-color-primary-6), var(--keel-text-primary));
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -201,11 +201,11 @@ const visibleRoutes = computed(() => {
     height: 100%;
     cursor: pointer;
     transition: all 0.3s;
-    color: rgba(0, 0, 0, 0.65);
+    color: var(--keel-text-secondary);
 
     &:hover {
-      background: rgba(0, 0, 0, 0.025);
-      color: #1890ff;
+      background: var(--keel-bg-hover);
+      color: var(--keel-color-primary-6);
     }
 
     &.search-wrapper {
@@ -234,13 +234,13 @@ const visibleRoutes = computed(() => {
 .header-search {
   :deep(.ant-input) {
     border-radius: 4px;
-    background-color: #f5f5f5;
+    background-color: var(--keel-bg-hover);
     border: none;
     transition: all 0.3s;
 
     &:focus {
-      background-color: #fff;
-      box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
+      background-color: var(--keel-bg-container);
+      box-shadow: 0 0 0 2px rgba(var(--primary-color-rgb), 0.2);
     }
   }
 }

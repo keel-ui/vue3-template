@@ -37,8 +37,9 @@ const redirectToLogin = () => {
     const isInQiankun = typeof window !== 'undefined' && Boolean((window as any).__POWERED_BY_QIANKUN__);
     const activeRule = import.meta.env.VITE_ACTIVE_RULE || `/${import.meta.env.VITE_SUB_APP_NAME || ''}`;
     const cleanActiveRule = activeRule.endsWith('/') ? activeRule.slice(0, -1) : activeRule;
-    // qiankun 模式下跳主应用门户的 /login；本地独立运行时跳微应用自身完整的 /subApp/{name}/login
-    const loginPath = isInQiankun ? '/login' : `${cleanActiveRule}/login`;
+    // 宿主门户和根路径独立部署均使用 /login，本地微应用保留激活前缀。
+    const standalone = import.meta.env.VITE_STANDALONE_DEPLOY === 'true';
+    const loginPath = isInQiankun || standalone ? '/login' : `${cleanActiveRule}/login`;
 
     if (isAlreadyOnLoginPage()) return;
 
