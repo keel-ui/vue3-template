@@ -26,6 +26,8 @@
 - keel-formily-kernel: .agents/skills/keel-formily-kernel/SKILL.md
 - keel-v3-migration: .agents/skills/keel-v3-migration/SKILL.md
 
+- Spec-First 集成前对照 `.agents/skills/keel-spec-ui/references/surface-contract.json`，在微应用根目录运行 `pnpm exec keel-mcp surface --consumer . --check --contract-version 1.0.0 --require-capability preview --json`。领域包模式追加 `--import-mode domain`。缺包、版本不匹配或能力缺失时停止集成。
+
 # General Instruction:
 # Before starting any complex task, check if it falls under one of the skills above.
 # If so, read the SKILL.md file to understand the standards and best practices.

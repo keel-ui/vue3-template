@@ -1,6 +1,6 @@
 ---
 name: theme-token-usage
-description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型还原和主题修复使用可动态换肤的 CSS/Ant Design Token，覆盖主色、hover/active/selected/focus、状态色、中性色、透明色派生和暗色模式；当新增或修改 .vue、style.less、内联样式、TS 渲染配置、SVG 色值，或审查硬编码 #hex/rgb/渐变时使用。
+description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型还原和主题修复使用可动态换肤的 CSS/Ant Design Token 与 KConfigProvider 局部主题配置，覆盖主色、hover/active/selected/focus、状态色、中性色、圆角与紧凑密度、透明色派生和暗色模式；当新增或修改 .vue、style.less、内联样式、TS 渲染配置、SVG 色值、配置主题换肤，或审查硬编码 #hex/rgb/渐变时使用。
 ---
 
 # Keel UI 主题 Token 使用 Skill
@@ -9,7 +9,8 @@ description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型�
 
 - 新增、重构或按原型实现 Vue3 业务页面、公共组件、布局、卡片、树、表格、表单、抽屉和详情页。
 - 修改 `.vue`、`.less`、`.css`、`.scss`、TS/TSX 渲染配置或 SVG 中的颜色、背景、边框、阴影、渐变。
-- 页面需要跟随主应用主题、预设主题、暗色模式或运行时主色切换。
+- 页面需要跟随主应用主题、预设主题、暗色模式、紧凑密度或运行时主色/圆角/表面色切换。
+- 在微应用根节点或局部业务面板通过 `KConfigProvider`、`applyKeelTheme` 或 `createAntdFullThemeToken` 配置动态主题。
 - 评审或修复 `#1677ff`、`#3371ff`、`rgb/rgba/hsl` 等硬编码色值。
 
 ## 不适用场景
@@ -27,11 +28,15 @@ description: 指导 Vue3 Keel UI 微应用业务页面、公共组件、原型�
 
 > 变量在 `:root` 中声明，不代表它会随运行时主题更新。必须同时检查主题同步代码是否写入该变量。
 
-## Token 选择
+## Token 选择与主题配置入口
 
-应用入口引入 `@keel-ui/tokens/tokens.css`。在 [生成的 Token 图谱](../keel-ui-business-page-generation/references/tokens-map.md) 或 MCP `query_design_tokens` 中按语义查值。色差反查可辅助设计对齐，状态与颜色用途仍由设计语义决定。
+应用入口引入 `@keel-ui/tokens/tokens.css`。在 [生成的 Token 图谱](../keel-ui-business-page-generation/references/tokens-map.md) 或 MCP `query_design_tokens` 中按语义查值。色差反查可辅助设计对齐，状态与颜色用途仍由设计语义决定。需要可视化调试配色、圆角、控件高度、紧凑密度、WCAG 2.1 对比度并一键导出配置代码时，可参考文档站在线工作台 `/guide/theme-studio`（Theme Studio）。
 
-Chrome 90 默认使用主题层随换肤同步的 `--primary-color-rgb` 三通道值。缺少该变量时先在主题层补齐。仅在已确认支持的目标或有回退的 `@supports` 内使用 `color-mix()`。
+- **声明式局部隔离换肤（推荐）**：使用 `<KConfigProvider :theme="theme" :dark="isDark">`，支持 `primary`、`success`、`warning`、`error`、`radius`、`controlHeight`、`fontSize`、`compact` 与 `surfaceOverrides`（9 项语义表面/文字/边框变量）；内部通过 `[data-keel-scope]` 局部注入 `--keel-*` 与 `--primary-color-rgb`，同步 `data-vxe-ui-theme` 驱动局部 `KTable` 暗色，并经 `createAntdFullThemeToken` 桥接 AntDV 4 完整 Token 与 `compactAlgorithm`，不污染全局 `:root`。
+- **命令式全局/门户换肤**：使用 `@keel-ui/tokens` 的 `applyKeelTheme(options)` 或纯函数 `resolveKeelTokenVars(options)`，在 `mirrorToLegacy !== false` 时已自动同步写入 Chrome 90 兼容通道 `--primary-color-rgb`（逗号分隔 RGB），无需业务手写 RGB 拆分逻辑。
+- **语义状态按钮**：`<KButton type="primary" theme="success | warning | danger">` 已原生消费 `--keel-color-{success,warning,error}-{6,5,7}`，业务无需手写 CSS 覆写状态按钮颜色。
+
+Chrome 90 默认使用主题层随换肤同步的 `--primary-color-rgb` 三通道值。仅在已确认支持的目标或有回退的 `@supports` 内使用 `color-mix()`。
 
 ```less
 background: rgba(var(--primary-color-rgb), 0.1);
@@ -51,6 +56,34 @@ box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.15);
 - 新增交互样式时必须覆盖 default、hover、active、selected、focus、disabled 中实际存在的状态。
 
 ## 标准代码骨架
+
+### 1. 声明式局部隔离主题（`KConfigProvider`）
+
+```vue
+<script setup lang="ts">
+import { KConfigProvider, zhCN } from '@keel-ui/components/locale';
+import type { KeelThemeOptions } from '@keel-ui/tokens';
+
+const themeOptions: KeelThemeOptions = {
+  primary: '#2563eb',
+  radius: 8,
+  controlHeight: 32,
+  fontSize: 14,
+  compact: false,
+  surfaceOverrides: {
+    '--keel-bg-container': '#ffffff',
+  },
+};
+</script>
+
+<template>
+  <KConfigProvider :locale="zhCN" :theme="themeOptions" :dark="false">
+    <router-view />
+  </KConfigProvider>
+</template>
+```
+
+### 2. 业务模块样式消费 Token
 
 ```less
 .module-card {

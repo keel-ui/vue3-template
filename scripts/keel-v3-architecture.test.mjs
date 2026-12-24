@@ -74,14 +74,14 @@ if (existsSync(resolve(repoRoot, 'scripts/create-microapp.mjs'))) {
     assert.deepEqual(await versions('stable', 'package.json'), await versions('template', 'package.json'));
     if (process.platform === 'win32') return;
     await writeFile(resolve(root, 'npm'), `#!/bin/sh
-echo '["3.0.0","3.0.8","4.0.0","3.1.0-beta.1"]'
+echo '["3.0.0","3.1.8","4.0.0","3.2.0-beta.1"]'
 `, {mode: 0o755});
     await writeFile(resolve(root, 'pnpm'), '#!/bin/sh\nexit 0\n', {mode: 0o755});
     run('--name', 'updated', '--target-dir', root, '--latest-deps');
     const workspace = await versions('updated', 'package.json');
     const app = await versions('updated', 'packages/package.json');
-    for (const name of ['eslint-config','orval-config']) assert.equal(workspace['@keel-ui/'+name], '^3.0.8');
-    for (const name of ['app-runtime','vite-config','tsconfig']) assert.equal(app['@keel-ui/'+name], '^3.0.8');
+    for (const name of ['eslint-config','orval-config']) assert.equal(workspace['@keel-ui/'+name], '^3.1.8');
+    for (const name of ['app-runtime','vite-config','tsconfig']) assert.equal(app['@keel-ui/'+name], '^3.1.8');
     assert.equal(app['@keel-ui/components'], (await versions('stable','packages/package.json'))['@keel-ui/components']);
   });
 }

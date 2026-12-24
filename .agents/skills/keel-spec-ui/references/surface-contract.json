@@ -1,0 +1,60 @@
+{
+  "contractVersion": "1.0.0",
+  "command": "keel-mcp surface",
+  "capabilities": [
+    "check",
+    "preview",
+    "apply",
+    "recover",
+    "summary",
+    "file",
+    "meta",
+    "domain",
+    "named",
+    "factory",
+    "merge"
+  ],
+  "options": {
+    "help": { "type": "boolean", "description": "查看本地命令与契约" },
+    "json": { "type": "boolean", "description": "标准输出只返回一个 JSON 对象" },
+    "consumer": { "type": "string", "description": "微应用根目录，检查和预演默认使用当前目录，写入或恢复须显式提供" },
+    "check": { "type": "boolean", "description": "只读检查工程和依赖，可附带 Spec 预演" },
+    "contract-version": { "type": "string", "description": "要求匹配的工作流契约版本" },
+    "require-capability": { "type": "string", "description": "要求本地版本具备的能力" },
+    "spec": { "type": "string", "description": "已确认的 KeelSurfaceSpec JSON 文件" },
+    "base-spec": {
+      "type": "string",
+      "description": "已落盘的上一版 Spec，按清单验源并合并可证明的标题与翻译，应用时须确认交付摘要"
+    },
+    "requirement": { "type": "string", "description": "需求原文 JSON，绑定真实 API 时必填" },
+    "module": { "type": "string", "description": "页面模块名，默认使用 Spec 的 id" },
+    "import-mode": { "type": "string", "description": "轻量组件导入模式，默认 meta", "choices": ["meta", "domain"] },
+    "api-import": { "type": "string", "description": "生成文件使用的 API 模块导入路径" },
+    "api-style": { "type": "string", "description": "客户端导出形式，默认 named", "choices": ["named", "factory"] },
+    "api-factory": { "type": "string", "description": "工厂模式真实导出名" },
+    "client-file": { "type": "string", "description": "相对消费工程根目录的原始客户端文件" },
+    "schema-dir": { "type": "string", "description": "相对消费工程根目录的 DTO 目录" },
+    "i18n-namespace": { "type": "string", "description": "简体、繁体、英文词典命名空间" },
+    "split-content": { "type": "boolean", "description": "强制拆出私有视图" },
+    "route": {
+      "type": "string",
+      "description": "共享路由归属配置 JSON，使用 routerFilePath、routeName、routePath、title"
+    },
+    "expected-digest": { "type": "string", "description": "校验预览确认的 specDigest" },
+    "expected-delivery-digest": {
+      "type": "string",
+      "description": "校验同一组输入预演的 deliveryDigest，真实 API 应用时必填"
+    },
+    "dry-run": { "type": "boolean", "description": "只读预演并列出变更，默认执行" },
+    "apply": { "type": "boolean", "description": "复核并应用已确认的文件计划，跳过人工冲突" },
+    "strict-conflicts": { "type": "boolean", "description": "存在人工冲突则整批停止，预演和应用均须传入" },
+    "recover": { "type": "boolean", "description": "原机恢复中断事务，保留并报告外部编辑" },
+    "summary": { "type": "boolean", "description": "仅输出摘要与诊断，隐藏全部源码和 diff" },
+    "file": { "type": "string", "description": "只读查看指定的编译文件，例如 index.vue，不能读取磁盘任意路径" }
+  },
+  "exitCodes": {
+    "0": "通过，仍需核对 plan.canApplyCleanly",
+    "1": "核验受阻、执行失败或恢复时保留了外部改动",
+    "2": "参数错误"
+  }
+}

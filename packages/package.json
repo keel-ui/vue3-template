@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@ant-design/icons-vue": "^7.0.1",
-    "@keel-ui/app-runtime": "^3.0.1",
-    "@keel-ui/components": "^3.5.0",
+    "@keel-ui/app-runtime": "^3.1.0",
+    "@keel-ui/components": "^3.6.1",
     "@keel-ui/hooks": "^3.3.0",
-    "@keel-ui/tokens": "^3.2.0",
+    "@keel-ui/tokens": "^3.3.1",
     "@keel-ui/utils": "^3.0.1",
     "ant-design-vue": "^4.0.7",
     "axios": "^1.11.0",

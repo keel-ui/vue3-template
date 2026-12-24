@@ -41,7 +41,7 @@ description: 指导生成或改造 Vue3 Keel UI CRUD、列表、表单、详情�
 
 ## 硬约束（禁止/必须）
 
-- 生成页面前必须先判定组件来源：以 `resolve_keel_imports` 按项目依赖返回的导入入口与样式为准。
+- 生成页面前必须先判定组件来源：以 `resolve_keel_imports` 按项目依赖返回的导入入口与样式为准。使用 `@keel-ui/components` 时默认样式为 `@keel-ui/components/style.css`；如需按领域精简 CSS 或避免与 `@keel-ui/tokens/tokens.css` 重复，可按需导入 `@keel-ui/components/{tokens,core,table,formily}.css`（`>=3.5.0`），无需另装子领域包。
 - 表单默认使用 `KFormily + JSON Schema`，业务代码禁止导入 `@formily/antdv` UI 组件。
 - 所有 `KFormily` 横向业务表单必须显式设置固定 `labelWidth` 与 `labelAlign: 'right'`，并使用 `FormLayout -> FormGrid -> 字段` 响应式结构；禁止用 `minColumns: maxColumns` 固定列数破坏响应式。
 - 标准列表/CRUD 查询区必须采用 `KCard -> search-content -> search-form(KFormily) + search-actions(KButton 查询/重置)` 的纵向布局；按钮行独占下一行并右对齐，缩放或窄屏字段换行后仍位于搜索卡片右下角。

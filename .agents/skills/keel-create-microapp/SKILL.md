@@ -32,12 +32,12 @@ description: 初始化或新建 Keel 微应用子工程的官方脚手架统一�
 - 优先推荐调用 CLI 方式：`npx @keel-ui/create --yes --json`；在完全离线或无 npm 环境下回退使用内置脚本 `node .agents/skills/keel-create-microapp/scripts/create.mjs`。
 - 真正拉取模板前必须先使用相同参数追加 `--dry-run`，确认参数、缓存边界和最终路径。
 - 模板缓存必须位于系统临时目录且名称以 `keel-frontend-template` 开头；脚本不得对任意用户目录执行 `reset --hard` 或 `clean -fd`。
-- 默认模板为 GitHub 私有仓库 `https://github.com/keel-ui/vue3-template.git`，官方 `main` 分支默认固定到当前 CLI 验收的完整提交。需确保本机已有对应 Git 凭据与访问权限，非交互模式不会挂起询问 git 凭据；用户需要其他模板时用 `--template-url` 或环境变量 `KEEL_FRONTEND_TEMPLATE_URL` 覆盖，不得自行猜测替代地址。
+- 默认模板为 GitHub 私有仓库 `https://github.com/keel-ui/vue3-template.git`，默认跟随 `main` 分支最新提交（不再内置固定 SHA）。需确保本机已有对应 Git 凭据与访问权限，非交互模式不会挂起询问 git 凭据；用户需要其他模板时用 `--template-url` 或环境变量 `KEEL_FRONTEND_TEMPLATE_URL` 覆盖，不得自行猜测替代地址。
 - 可选参数默认值：`port` 默认从 8081 起向上探测首个空闲端口；`activeRule` 默认由 `appName` 推导小驼峰（驼峰不合法时退回短横线，如 `app-1 → /app-1`、`crm2 → /crm-2`）；`apiBase` 默认为 `/api${activeRule}`；`proxyTarget` 优先级为 `--proxy-target` > `KEEL_PROXY_TARGET` 环境变量 > 常量预设。
 - CLI 的 `--json` 输出中 stdout 只有一行 JSON，日志在 stderr；解析结果时只读 stdout。拼错的参数（如 `--dryrun`）会直接退出码 2，不要靠猜测重试。
-- 默认沿用模板内的 `pnpm-lock.yaml` 和已提交的 AI Skills。创建前确认 `--dry-run --json` 给出的 `resolved.templateCommit`。自定义源或分支可以用 `--template-commit <40位提交SHA>` 固定版本。
-- 需要可复现的创建计划时，CLI 用 `--plan-out plan.json` 保存固定模板与配置，用 `--apply plan.json --dry-run` 复查，最后执行 `--apply plan.json`。计划不能混入追新选项。
-- 用户明确要求试新时，分别使用 `--latest-template` 跟随分支、`--sync-deps` 检查同主版本 Keel 依赖升级或 `--skills` 联网同步最新 Skills。升级失败先检查返回的 warnings、锁文件和已生成路径，避免重复创建。已有项目升级或回滚时，`--upgrade` / `--apply-upgrade` / `--rollback-upgrade` 默认均为只读预检（`--dry-run` 严格零写入，禁止与 `--upgrade-plan-out` / `--journal-out` 混用；计划与回滚日志输出路径必须位于目标项目外部且不得覆盖已有文件；`--doctor-report` 须为合法的 3.4 体检报告 JSON），确认后显式追加 `--yes` 执行。
+- 默认沿用模板内的 `pnpm-lock.yaml` 和已提交的 AI Skills。创建前确认 `--dry-run --json` 给出的 `resolved.templateCommit`（默认空串表示跟随分支头）；需要锁定某个历史版本时显式传 `--template-commit <40位提交SHA>`。
+- 需要可复现的创建计划时，CLI 需显式传 `--template-commit <40位提交SHA>` 配合 `--plan-out plan.json` 保存固定模板与配置，用 `--apply plan.json --dry-run` 复查，最后执行 `--apply plan.json`。计划不能混入追新选项。
+- 默认已跟随分支最新模板（`--latest-template` 保留兼容）；用户明确要求升级依赖或同步规则时，分别使用 `--sync-deps` 检查同主版本 Keel 依赖升级或 `--skills` 联网同步最新 Skills。升级失败先检查返回的 warnings、锁文件和已生成路径，避免重复创建。已有项目升级或回滚时，`--upgrade` / `--apply-upgrade` / `--rollback-upgrade` 默认均为只读预检（`--dry-run` 严格零写入，禁止与 `--upgrade-plan-out` / `--journal-out` 混用；计划与回滚日志输出路径必须位于目标项目外部且不得覆盖已有文件；`--doctor-report` 须为合法的 3.4 体检报告 JSON），确认后显式追加 `--yes` 执行。
 - 没有用户明确授权时，不得擅自执行安装依赖、初始化 git、启动服务、创建远程仓库或推送代码。
 
 ## 标准代码骨架

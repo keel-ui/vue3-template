@@ -17,3 +17,5 @@ trigger: always_on
 - 主题、导出、原型还原分别读取 `.agents/skills/theme-token-usage/SKILL.md`、`.agents/skills/file-export-download/SKILL.md`、`.agents/skills/prototype-page-acceptance/SKILL.md`。
 - 已有微应用工程配置、环境变量、多路代理与宿主联调排查读取 `.agents/skills/keel-project-config/SKILL.md`。
 - 重型扩展、表单内核、v3 迁移分别读取 `.agents/skills/keel-heavy-extensions/SKILL.md`、`.agents/skills/keel-formily-kernel/SKILL.md`、`.agents/skills/keel-v3-migration/SKILL.md`。
+
+- Spec-First 集成前对照 `.agents/skills/keel-spec-ui/references/surface-contract.json`，在微应用根目录运行 `pnpm exec keel-mcp surface --consumer . --check --contract-version 1.0.0 --require-capability preview --json`。领域包模式追加 `--import-mode domain`。缺包、版本不匹配或能力缺失时停止集成。

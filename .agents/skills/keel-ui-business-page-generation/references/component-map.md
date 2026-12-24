@@ -2,7 +2,7 @@
 
 <!-- 由 Contract IR 自动生成。执行 pnpm generate:skill-contract 更新。 -->
 
-领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview`。默认使用 `@keel-ui/components` 及其样式入口。以下按归属分组，切换到领域包须显式声明直接依赖并使用该包的样式入口。
+领域包：`@keel-ui/tokens`、`@keel-ui/utils`、`@keel-ui/hooks`、`@keel-ui/core`、`@keel-ui/table`、`@keel-ui/formily`、`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview`。默认使用 `@keel-ui/components` 及其样式入口（全量 `@keel-ui/components/style.css`；`>=3.5.0` 亦提供按领域拆分的 `@keel-ui/components/{tokens,core,table,formily}.css`，无需另装子领域包）。以下按归属分组，切换到领域包须显式声明直接依赖并使用该包的样式入口。
 
 ## `@keel-ui/core`
 

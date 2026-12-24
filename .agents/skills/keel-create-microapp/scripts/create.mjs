@@ -48,8 +48,8 @@ const printUsage = () => {
   --description <描述>           项目描述文案
   --openapi-url <http(s)://url>  OpenAPI JSON 文档地址
   --target-dir <父目录>          项目生成父目录 (默认当前工作目录)
-  --template-commit <sha>       固定模板提交（官方源默认固定验收版本）
-  --latest-template             显式使用分支最新提交
+  --template-commit <sha>       固定模板提交（默认跟随分支最新提交）
+  --latest-template             兼容参数：显式跟随分支最新提交（当前默认行为）
   --sync-deps / --no-sync-deps  试用同主版本升级 / 保持模板锁文件（默认）
   --skills / --no-skills        同步最新 AI Skills / 沿用模板内的 Skills（默认）
   --offline                     只使用已有模板缓存

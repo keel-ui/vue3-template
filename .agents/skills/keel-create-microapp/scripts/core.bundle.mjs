@@ -1444,7 +1444,7 @@ var BRANCH_PATTERN = /^(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 var DEFAULT_PROXY_TARGET = "http://127.0.0.1:3000";
 var DEFAULT_TEMPLATE_URL = "https://github.com/keel-ui/vue3-template.git";
 var DEFAULT_TEMPLATE_BRANCH = "main";
-var DEFAULT_TEMPLATE_COMMIT = "cec1e315c9e78a6f9a0c5941785004f481363b84";
+var DEFAULT_TEMPLATE_COMMIT = "";
 var TEMPLATE_COMMIT_PATTERN = /^[a-f0-9]{40}$/;
 var DEFAULT_CACHE_DIR_NAME = "keel-frontend-template-cache";
 var DEFAULT_CACHE_DIR = path.join(os.tmpdir(), DEFAULT_CACHE_DIR_NAME);
@@ -1832,8 +1832,7 @@ var resolveOptions = async (input = {}, options = {}) => {
       exitCode: EXIT_CODES.INVALID_ARGUMENTS
     });
   }
-  const official = templateUrl === DEFAULT_TEMPLATE_URL && templateBranch === DEFAULT_TEMPLATE_BRANCH;
-  const templateCommit = requestedCommit || (official && !latestTemplate ? DEFAULT_TEMPLATE_COMMIT : "");
+  const templateCommit = requestedCommit;
   sources.templateCommit = requestedCommit || latestTemplate ? "user" : "default";
   const rawCacheDir = input.cacheDir ?? input["cache-dir"];
   let cacheDir;
@@ -3221,7 +3220,8 @@ var generate = async (resolved, options = {}) => {
     port: resolved.port
   });
   const generated = await readBaseline(targetProjectRoot, commit);
-  if (commit === DEFAULT_TEMPLATE_COMMIT && (!generated.skillsVersion || !generated.lockfileSha256) || baseline.lockfileSha256 && baseline.lockfileSha256 !== generated.lockfileSha256 || baseline.skillsVersion && baseline.skillsVersion !== generated.skillsVersion) {
+  const isOfficialTemplate = resolved.templateUrl === DEFAULT_TEMPLATE_URL && resolved.templateBranch === DEFAULT_TEMPLATE_BRANCH;
+  if (isOfficialTemplate && (!generated.skillsVersion || !generated.lockfileSha256) || baseline.lockfileSha256 && baseline.lockfileSha256 !== generated.lockfileSha256 || baseline.skillsVersion && baseline.skillsVersion !== generated.skillsVersion) {
     throw new KeelCreateError("生成项目的依赖锁或 Skills 与模板不一致，请检查模板生成脚本", {
       code: "TEMPLATE_BASELINE_MISMATCH",
       exitCode: EXIT_CODES.SCAFFOLD_FAILED
@@ -3323,7 +3323,7 @@ function assertReproducible(options) {
   if (!TEMPLATE_COMMIT_PATTERN.test(options.templateCommit) || options.syncDeps || options.syncSkills) {
     throw new PlanMismatchError(
       "创建计划需要固定模板提交及模板内的依赖和 Skills",
-      "自定义模板请提供 --template-commit <40位 SHA>，试新请单独运行 --latest-template、--sync-deps 或 --skills",
+      "请通过 --template-commit <40位 SHA> 固定模板提交；试新请单独运行 --sync-deps 或 --skills",
       "PLAN_INVALID_OPTIONS"
     );
   }
