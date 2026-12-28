@@ -5,6 +5,10 @@
  * 基于共享核心 core 的薄包装，零第三方外部依赖。
  */
 
+import { readFile, realpath } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { generate, pathExists, redactUrl, redactUrlsInText, resolveOptions, KeelCreateError } from './core.bundle.mjs';
 
 /**
@@ -32,6 +36,21 @@ const parseArgs = argv => {
     index += 1;
   }
   return args;
+};
+
+/** 只读取此脚本所在项目的创建基线，独立发布的包和全局 Skill 不继承当前工作目录的配置。 */
+const readProjectTemplate = async () => {
+  if (!import.meta.url.endsWith('/.agents/skills/keel-create-microapp/scripts/create.mjs')) return;
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  try {
+    // Node 会解析脚本路径中的符号链接，HOME 可能仍使用 /var 等别名。
+    const home = await realpath(homedir()).catch(() => path.resolve(homedir()));
+    if ((await realpath(root)) === home) return;
+    return JSON.parse(await readFile(path.join(root, '.keel-template.json'), 'utf8'));
+  } catch {
+    // 旧项目缺少基线或文件损坏时，仍使用脚手架内置默认值。
+    return undefined;
+  }
 };
 
 /** 输出命令用法。 */
@@ -71,7 +90,9 @@ const main = async () => {
     return;
   }
 
-  const { resolved, sources, warnings, targetPath } = await resolveOptions(args);
+  const { resolved, sources, warnings, targetPath } = await resolveOptions(args, {
+    projectTemplate: await readProjectTemplate(),
+  });
 
   for (const warning of warnings) {
     // eslint-disable-next-line no-console

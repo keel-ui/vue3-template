@@ -1445,7 +1445,8 @@ var DEFAULT_PROXY_TARGET = "http://127.0.0.1:3000";
 var DEFAULT_TEMPLATE_URL = "https://github.com/keel-ui/vue3-template.git";
 var DEFAULT_V3_TEMPLATE_BRANCH = "main";
 var DEFAULT_V4_TEMPLATE_BRANCH = "v4";
-var DEFAULT_V4_TEMPLATE_COMMIT = "bc5f995a323035b2858bcb65ab8380c73f71e7eb";
+var DEFAULT_V4_TEMPLATE_COMMIT = "e7079f2ee3635752b238482a7f1d765261ea6f63";
+var OFFICIAL_V4_TEMPLATE_SOURCE = "official-v4";
 var DEFAULT_TEMPLATE_BRANCH = DEFAULT_V4_TEMPLATE_BRANCH;
 var DEFAULT_TEMPLATE_COMMIT = DEFAULT_V4_TEMPLATE_COMMIT;
 var TEMPLATE_COMMIT_PATTERN = /^[a-f0-9]{40}$/;
@@ -1867,8 +1868,14 @@ var resolveOptions = async (input = {}, options = {}) => {
       hint: "请使用默认 v4 模板，或传入 --ui-generation v3 选择 main 分支"
     });
   }
-  const templateCommit = requestedCommit || (isOfficialV4 && !latestTemplate ? DEFAULT_TEMPLATE_COMMIT : "");
+  let templateCommit = requestedCommit;
   sources.templateCommit = requestedCommit || latestTemplate ? "user" : "default";
+  if (isOfficialV4 && !requestedCommit && !latestTemplate) {
+    const record = options.projectTemplate;
+    const inherit = sources.templateUrl !== "env" && record?.templateSource === OFFICIAL_V4_TEMPLATE_SOURCE && record.uiGeneration === "v4" && typeof record.templateCommit === "string" && TEMPLATE_COMMIT_PATTERN.test(record.templateCommit);
+    templateCommit = inherit ? record.templateCommit : DEFAULT_TEMPLATE_COMMIT;
+    sources.templateCommit = inherit ? "derived" : "default";
+  }
   if (uiGeneration === "v4" && !TEMPLATE_COMMIT_PATTERN.test(templateCommit)) {
     throw new KeelCreateError("创建 v4 项目必须固定模板提交，禁止使用 --latest-template", {
       code: "V4_TEMPLATE_COMMIT_REQUIRED",
@@ -3404,6 +3411,9 @@ var generate = async (resolved, options = {}) => {
   }
   const record = await readBaseline(targetProjectRoot, commit);
   record.templateVersion = baseline.templateVersion ?? record.templateVersion;
+  if (resolved.templateUrl === DEFAULT_TEMPLATE_URL && resolved.templateBranch === DEFAULT_V4_TEMPLATE_BRANCH && resolved.uiGeneration === "v4" && baseline.uiGeneration === "v4" && generated.uiGeneration === "v4" && record.uiGeneration === "v4") {
+    record.templateSource = OFFICIAL_V4_TEMPLATE_SOURCE;
+  }
   await fs4.writeFile(path7.join(targetProjectRoot, ".keel-template.json"), `${JSON.stringify(record, null, 2)}
 `, {
     flag: "wx"

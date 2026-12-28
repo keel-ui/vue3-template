@@ -34,6 +34,7 @@ description: 初始化或新建 Keel 微应用子工程的官方脚手架统一�
 - 真正拉取模板前必须先使用相同参数追加 `--dry-run`，确认参数、缓存边界和最终路径。
 - 模板缓存必须位于系统临时目录且名称以 `keel-frontend-template` 开头；脚本不得对任意用户目录执行 `reset --hard` 或 `clean -fd`。
 - 新建应用默认使用 GitHub 私有仓库 `https://github.com/keel-ui/vue3-template.git` 的 `v4` 分支和 CLI 内置的固定提交。先核对私有包源和 Git 读取权限。使用自定义源时，按用户提供的 `--template-url` 或 `KEEL_FRONTEND_TEMPLATE_URL` 取值，不得自行替换地址。
+- 已生成的官方 v4 项目从本工程执行离线脚本时，默认使用脚本所在项目 `.keel-template.json` 记录的官方 v4 提交，连续创建保持同一版本。离线缓存须已包含该提交。显式传入的 `--template-commit` 优先，独立安装的 Skill 使用内置提交。
 - 明确需要 v3 时，追加 `--ui-generation v3`，官方模板默认跟随 `main`。单独传 `--template-branch main` 会与默认 v4 代际冲突。组件库与模板仓各自的 `branch-3.0` 保存升级前快照。两代模板使用独立缓存，禁止混用锁文件。
 - 官方仓库非标准分支必须显式指定代际。自定义源未指定代际时仅适用于 v3。自定义 v4 模板需传入 `--ui-generation v4` 和 `--template-commit`，使用该源已核对的完整 40 位 SHA。v4 禁止使用 `--latest-template`。
 - 可选参数默认值：`port` 默认从 8081 起向上探测首个空闲端口；`activeRule` 默认由 `appName` 推导小驼峰（驼峰不合法时退回短横线，如 `app-1 → /app-1`、`crm2 → /crm-2`）；`apiBase` 默认为 `/api${activeRule}`；`proxyTarget` 优先级为 `--proxy-target` > `KEEL_PROXY_TARGET` 环境变量 > 常量预设。
