@@ -14,15 +14,15 @@
     "type-check": "vue-tsc --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
-    "@ant-design/icons-vue": "^7.0.1",
-    "@keel-ui/app-runtime": "^3.1.0",
-    "@keel-ui/components": "^3.6.1",
-    "@keel-ui/hooks": "^3.3.0",
-    "@keel-ui/tokens": "^3.3.1",
+    "@antdv-next/icons": "^1.1.2",
+    "@keel-ui/app-runtime": "^3.2.0",
+    "@keel-ui/components": "^4.0.0",
+    "@keel-ui/hooks": "^3.3.1",
+    "@keel-ui/tokens": "^3.4.0",
     "@keel-ui/utils": "^3.0.1",
-    "ant-design-vue": "^4.0.7",
+    "antdv-next": "^1.8.7",
     "axios": "^1.11.0",
-    "dayjs": "^1.11.13",
+    "dayjs": "^1.11.23",
     "json-bigint": "^1.0.0",
     "pinia": "4.1.0",
     "vue": "^3.5.47",
@@ -30,8 +30,8 @@
     "vue-router": "5.7.1"
   },
   "devDependencies": {
-    "@keel-ui/tsconfig": "^3.0.0",
-    "@keel-ui/vite-config": "^3.0.2",
+    "@keel-ui/tsconfig": "^4.0.0",
+    "@keel-ui/vite-config": "^4.0.0",
     "@types/json-bigint": "^1.0.4",
     "@vitejs/plugin-vue": "6.1.1",
     "esbuild": "0.28.2",

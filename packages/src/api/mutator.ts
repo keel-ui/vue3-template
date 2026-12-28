@@ -2,10 +2,20 @@ import { t } from '@/locales';
 import { getLocaleHeaders } from '@/locales/protocol';
 import axios, { type AxiosRequestConfig, type AxiosResponseHeaders } from 'axios'
 import JSONbig from 'json-bigint'
-import { handleErrorResponse } from '@/utils'
+import * as appUtils from '@/utils'
 import { getAuthMode, getAccessToken } from '@/utils/auth'
 
 import { handleBusinessError } from './errorHandler';
+
+const captureRequestFeedbackScope = (preferred?: unknown, signal?: AxiosRequestConfig['signal']): unknown => {
+  const capture = (appUtils as Record<string, unknown>).captureFeedbackScope;
+  return typeof capture === 'function' ? capture(preferred, signal) : undefined;
+};
+
+const readInjectedFeedbackBridge = (): unknown => {
+  const getter = (appUtils as Record<string, unknown>).getInjectedFeedbackBridge;
+  return typeof getter === 'function' ? getter() : undefined;
+};
 
 /** 自定义请求配置扩展，支持跳过全局错误提示 */
 export interface CustomRequestConfig extends AxiosRequestConfig {
@@ -13,6 +23,8 @@ export interface CustomRequestConfig extends AxiosRequestConfig {
   skipBusinessError?: boolean;
   /** 是否跳过所有错误（含 HTTP 网络错误）的全局提示弹窗 */
   skipErrorHandler?: boolean;
+  /** @internal 请求创建期捕获的实例反馈作用域，防止卸载重挂后晚到错误串投至新实例 */
+  __feedbackScope?: unknown;
 }
 
 // 创建支持大数字的解析器(关键:storeAsString=true 将大数字转为字符串)
@@ -133,7 +145,10 @@ axiosInstance.interceptors.response.use(
     if (data && typeof data === 'object' && 'success' in data && data.success === false) {
       const errorMessage = data.message || t('http.failed');
       if (!customConfig?.skipBusinessError && !customConfig?.skipErrorHandler) {
-        handleBusinessError(errorMessage);
+        (handleBusinessError as (msg: string, scope?: unknown) => void)(
+          errorMessage,
+          customConfig?.__feedbackScope
+        );
       }
       // 返回 reject，中断后续 then 链
       const err: any = new Error(errorMessage);
@@ -147,7 +162,7 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const customConfig = error?.config as CustomRequestConfig;
     if (!customConfig?.skipErrorHandler) {
-      await handleErrorResponse(error);
+      await appUtils.handleErrorResponse(error);
     }
     return Promise.reject(error);
   }
@@ -171,6 +186,8 @@ export const customInstance = <T = any>(
       ...config?.headers,
       ...options?.headers,
     },
+    __feedbackScope: options?.__feedbackScope ?? config?.__feedbackScope ??
+      captureRequestFeedbackScope(undefined, options?.signal ?? config.signal),
   };
 
   // 处理 DELETE 请求的 params
@@ -181,6 +198,29 @@ export const customInstance = <T = any>(
   }
 
   return axiosInstance(mergedConfig) as unknown as Promise<MutatorResult<T>>;
+};
+
+/**
+ * 创建绑定到指定实例反馈桥或作用域的请求客户端，
+ * 供同模块并存多实例场景在异步回调、定时器或跨微任务链路中稳定携带发起实例作用域。
+ *
+ * @param boundOwner 绑定的实例反馈桥或执行作用域（缺省时立即捕获当前上下文）
+ */
+export const createScopedRequestClient = (boundOwner?: unknown) => {
+  const owner = boundOwner ?? readInjectedFeedbackBridge() ?? captureRequestFeedbackScope();
+  return <T = any>(config: CustomRequestConfig, options?: CustomRequestConfig): Promise<MutatorResult<T>> => {
+    const scope = options?.__feedbackScope ?? config?.__feedbackScope ??
+      captureRequestFeedbackScope(owner, options?.signal ?? config.signal);
+    return customInstance<T>(config, { ...options, __feedbackScope: scope });
+  };
+};
+
+/**
+ * 在 Vue `<script setup>` 内创建绑定当前微应用实例的请求函数，避免跨实例错误提示串扰。
+ */
+export const useScopedRequest = () => {
+  const bridge = readInjectedFeedbackBridge();
+  return createScopedRequestClient(bridge);
 };
 
 // 默认导出

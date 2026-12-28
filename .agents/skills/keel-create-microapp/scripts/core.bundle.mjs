@@ -1443,10 +1443,14 @@ var ACTIVE_RULE_PATTERN = /^\/(?:[a-z]+(?:[A-Z][a-z0-9]+)*|[a-z]+(?:-[a-z0-9]+)*
 var BRANCH_PATTERN = /^(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/;
 var DEFAULT_PROXY_TARGET = "http://127.0.0.1:3000";
 var DEFAULT_TEMPLATE_URL = "https://github.com/keel-ui/vue3-template.git";
-var DEFAULT_TEMPLATE_BRANCH = "main";
-var DEFAULT_TEMPLATE_COMMIT = "";
+var DEFAULT_V3_TEMPLATE_BRANCH = "main";
+var DEFAULT_V4_TEMPLATE_BRANCH = "v4";
+var DEFAULT_V4_TEMPLATE_COMMIT = "";
+var DEFAULT_TEMPLATE_BRANCH = DEFAULT_V4_TEMPLATE_BRANCH;
+var DEFAULT_TEMPLATE_COMMIT = DEFAULT_V4_TEMPLATE_COMMIT;
 var TEMPLATE_COMMIT_PATTERN = /^[a-f0-9]{40}$/;
-var DEFAULT_CACHE_DIR_NAME = "keel-frontend-template-cache";
+var DEFAULT_CACHE_DIR_NAME = "keel-frontend-template-v4-cache";
+var DEFAULT_V3_CACHE_DIR = path.join(os.tmpdir(), "keel-frontend-template-cache");
 var DEFAULT_CACHE_DIR = path.join(os.tmpdir(), DEFAULT_CACHE_DIR_NAME);
 var DEFAULT_PORT = 8081;
 var GIT_NETWORK_TIMEOUT_MS = 12e4;
@@ -1808,14 +1812,29 @@ var resolveOptions = async (input = {}, options = {}) => {
   if (hasUrlCredentials(templateUrl) && !isRedactedUrl(templateUrl)) {
     warnings.push(TEMPLATE_CREDENTIAL_WARNING);
   }
+  const rawUiGen = input.uiGeneration ?? input["ui-generation"];
+  const isOfficial = templateUrl === DEFAULT_TEMPLATE_URL;
+  let uiGeneration = isOfficial ? "v4" : "";
+  if (rawUiGen !== void 0 && rawUiGen !== null && String(rawUiGen).trim() !== "") {
+    uiGeneration = String(rawUiGen).trim().toLowerCase();
+    if (uiGeneration !== "v3" && uiGeneration !== "v4") {
+      throw new KeelCreateError(`--ui-generation 仅支持 v3 或 v4，收到: "${rawUiGen}"`, {
+        code: "INVALID_UI_GENERATION",
+        exitCode: EXIT_CODES.INVALID_ARGUMENTS
+      });
+    }
+    sources.uiGeneration = "user";
+  } else {
+    sources.uiGeneration = "default";
+  }
   const rawTemplateBranch = input.templateBranch ?? input["template-branch"];
   let templateBranch;
   if (rawTemplateBranch !== void 0 && rawTemplateBranch !== null && String(rawTemplateBranch).trim() !== "") {
     templateBranch = String(rawTemplateBranch).trim();
     sources.templateBranch = "user";
   } else {
-    templateBranch = DEFAULT_TEMPLATE_BRANCH;
-    sources.templateBranch = "default";
+    templateBranch = isOfficial && uiGeneration === "v4" ? DEFAULT_TEMPLATE_BRANCH : DEFAULT_V3_TEMPLATE_BRANCH;
+    sources.templateBranch = isOfficial && uiGeneration === "v3" ? "derived" : "default";
   }
   if (templateBranch.startsWith("-") || !BRANCH_PATTERN.test(templateBranch)) {
     throw new KeelCreateError("template-branch 包含非法字符或不安全的 .. 路径段", {
@@ -1832,15 +1851,38 @@ var resolveOptions = async (input = {}, options = {}) => {
       exitCode: EXIT_CODES.INVALID_ARGUMENTS
     });
   }
-  const templateCommit = requestedCommit;
+  const isOfficialV4 = isOfficial && templateBranch === DEFAULT_TEMPLATE_BRANCH;
+  const isOfficialV3 = isOfficial && templateBranch === DEFAULT_V3_TEMPLATE_BRANCH;
+  if (isOfficial && !isOfficialV4 && !isOfficialV3 && sources.uiGeneration === "default") {
+    throw new KeelCreateError("官方仓库的自定义分支必须显式选择目标 UI 代际", {
+      code: "INVALID_UI_GENERATION",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS,
+      hint: "请传入 --ui-generation v3，或 --ui-generation v4 --template-commit <40位SHA>"
+    });
+  }
+  if (isOfficialV4 && uiGeneration !== "v4" || isOfficialV3 && uiGeneration !== "v3") {
+    throw new KeelCreateError(`官方模板分支 ${templateBranch} 与目标 UI 代际 ${uiGeneration} 不匹配`, {
+      code: "TEMPLATE_UI_GENERATION_MISMATCH",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS,
+      hint: "请使用默认 v4 模板，或传入 --ui-generation v3 选择 main 分支"
+    });
+  }
+  const templateCommit = requestedCommit || (isOfficialV4 && !latestTemplate ? DEFAULT_TEMPLATE_COMMIT : "");
   sources.templateCommit = requestedCommit || latestTemplate ? "user" : "default";
+  if (uiGeneration === "v4" && !TEMPLATE_COMMIT_PATTERN.test(templateCommit)) {
+    throw new KeelCreateError("创建 v4 项目必须固定模板提交，禁止使用 --latest-template", {
+      code: "V4_TEMPLATE_COMMIT_REQUIRED",
+      exitCode: EXIT_CODES.INVALID_ARGUMENTS,
+      hint: "请使用官方 v4 固定模板，或通过 --template-commit <40位SHA> 指定已验收的提交"
+    });
+  }
   const rawCacheDir = input.cacheDir ?? input["cache-dir"];
   let cacheDir;
   if (rawCacheDir !== void 0 && rawCacheDir !== null && String(rawCacheDir).trim() !== "") {
     cacheDir = resolveSafeCacheDir(String(rawCacheDir).trim());
     sources.cacheDir = "user";
   } else {
-    cacheDir = resolveSafeCacheDir(DEFAULT_CACHE_DIR);
+    cacheDir = resolveSafeCacheDir(uiGeneration === "v4" ? DEFAULT_CACHE_DIR : DEFAULT_V3_CACHE_DIR);
     sources.cacheDir = "default";
   }
   const rawOpenapiUrl = input.openapiUrl ?? input["openapi-url"];
@@ -1880,6 +1922,7 @@ var resolveOptions = async (input = {}, options = {}) => {
     templateUrl,
     templateBranch,
     templateCommit,
+    uiGeneration,
     cacheDir,
     openapiUrl,
     dryRun,
@@ -3143,6 +3186,55 @@ var customizeGeneratedProject = async (targetProjectRoot, optionsOrNameZh, maybe
     });
   }
 };
+var UI_BEARING_TEMPLATE_PACKAGES = [
+  "@keel-ui/components",
+  "@keel-ui/core",
+  "@keel-ui/table",
+  "@keel-ui/formily",
+  "@keel-ui/monaco",
+  "@keel-ui/echarts",
+  "@keel-ui/office-preview",
+  "@keel-ui/ui-spec"
+];
+function inspectTemplateUiGenerationAndLock(allDeclared, lockBuffer) {
+  let sawV3 = Boolean(allDeclared["ant-design-vue"] || allDeclared["@ant-design/icons-vue"]);
+  let sawV4 = Boolean(allDeclared["antdv-next"] || allDeclared["@antdv-next/icons"]);
+  for (const pkgName of UI_BEARING_TEMPLATE_PACKAGES) {
+    const spec = String(allDeclared[pkgName] || "").trim();
+    if (!spec) continue;
+    const m = /^[\^~>=v\s]*(\d+)\./.exec(spec);
+    if (!m) continue;
+    if (m[1] === "4") sawV4 = true;
+    else if (m[1] === "3") sawV3 = true;
+  }
+  if (sawV3 && sawV4) {
+    throw new KeelCreateError("模板同时混装了 v3（ant-design-vue / 3.x）与 v4（antdv-next / 4.x）依赖，已阻止生成", {
+      code: "TEMPLATE_MIXED_UI_GENERATION",
+      exitCode: EXIT_CODES.SCAFFOLD_FAILED
+    });
+  }
+  const detected = sawV4 ? "v4" : sawV3 ? "v3" : null;
+  if (detected && lockBuffer) {
+    const lockText = lockBuffer.toString("utf8");
+    if (/\bimporters:|\bpackages:/.test(lockText)) {
+      const lockHasLegacy = /(?:^|\s|['"/])ant-design-vue(?:['"@:\s]|$)|@ant-design\/icons-vue/.test(lockText);
+      const lockHasNext = /(?:^|\s|['"/])antdv-next(?:['"@:\s]|$)|@antdv-next\/icons/.test(lockText);
+      if (detected === "v4" && (lockHasLegacy || !lockHasNext)) {
+        throw new KeelCreateError("检测到 v4 模板携带了旧 v3 锁文件或缺失 antdv-next 锁定记录，已阻止跨代混装", {
+          code: "TEMPLATE_LOCKFILE_GENERATION_MISMATCH",
+          exitCode: EXIT_CODES.SCAFFOLD_FAILED
+        });
+      }
+      if (detected === "v3" && (lockHasNext || allDeclared["ant-design-vue"] && !lockHasLegacy)) {
+        throw new KeelCreateError("检测到 v3 模板携带了 v4 锁文件或缺失 ant-design-vue 锁定记录，已阻止跨代混装", {
+          code: "TEMPLATE_LOCKFILE_GENERATION_MISMATCH",
+          exitCode: EXIT_CODES.SCAFFOLD_FAILED
+        });
+      }
+    }
+  }
+  return detected;
+}
 var readBaseline = async (root, templateCommit) => {
   const read = async (file) => {
     try {
@@ -3162,11 +3254,13 @@ var readBaseline = async (root, templateCommit) => {
     ...appManifest.dependencies,
     ...appManifest.devDependencies
   };
+  const uiGeneration = inspectTemplateUiGenerationAndLock(allDeclared, lock);
   const foundationEntries = Object.entries(allDeclared).filter(([name]) => ENGINEERING_FOUNDATION_PACKAGES.has(name)).sort(([left], [right]) => left.localeCompare(right));
   const foundationPackages = foundationEntries.length > 0 ? Object.fromEntries(foundationEntries) : void 0;
   return {
     templateCommit,
     templateVersion: manifest.version ?? null,
+    ...uiGeneration ? { uiGeneration } : {},
     packageManager: manifest.packageManager ?? null,
     skillsVersion: skills?.version ?? null,
     lockfileSha256: lock && createHash("sha256").update(lock).digest("hex"),
@@ -3207,6 +3301,59 @@ var generate = async (resolved, options = {}) => {
   }
   const fullActiveRule = resolved.fullActiveRule || normalizeSubAppActiveRule(resolved.activeRule, appName);
   const baseline = await readBaseline(resolved.cacheDir, commit);
+  if (baseline.uiGeneration === "v4") {
+    if (resolved.uiGeneration && resolved.uiGeneration !== "v4") {
+      throw new KeelCreateError(
+        `模板 UI 代际不匹配：期望 ${resolved.uiGeneration}，实际模板缓存为 v4（已阻止混用缓存创建）`,
+        {
+          code: "TEMPLATE_UI_GENERATION_MISMATCH",
+          exitCode: EXIT_CODES.SCAFFOLD_FAILED,
+          hint: "请为不同 UI 代际使用匹配的模板来源/提交 SHA 与独立的 --cache-dir"
+        }
+      );
+    }
+    if (resolved.uiGeneration !== "v4") {
+      throw new KeelCreateError(
+        "检测到自定义模板为 Keel UI v4：必须显式传入 --ui-generation v4 并配合固定 40 位 --template-commit <SHA>",
+        {
+          code: "V4_EXPLICIT_GENERATION_REQUIRED",
+          exitCode: EXIT_CODES.INVALID_ARGUMENTS,
+          hint: "请补充 --ui-generation v4 --template-commit <40位SHA>（未声明代际仅允许创建 v3 稳定模板）"
+        }
+      );
+    }
+    if (!TEMPLATE_COMMIT_PATTERN.test(String(resolved.templateCommit || ""))) {
+      throw new KeelCreateError(
+        "检测到所选模板为 Keel UI v4：必须通过 --template-commit <40位SHA> 固定真实模板提交，禁止跟随未固定分支",
+        {
+          code: "V4_TEMPLATE_COMMIT_REQUIRED",
+          exitCode: EXIT_CODES.INVALID_ARGUMENTS,
+          hint: "请传入已验收的 v4 模板完整 40 位 commit SHA"
+        }
+      );
+    }
+  }
+  const isUnpinnedV3Template = resolved.templateUrl === DEFAULT_TEMPLATE_URL && resolved.templateBranch === DEFAULT_V3_TEMPLATE_BRANCH && !resolved.templateCommit;
+  const expectedUiGen = resolved.uiGeneration || (isUnpinnedV3Template ? "v3" : "");
+  if (expectedUiGen && baseline.uiGeneration && baseline.uiGeneration !== expectedUiGen) {
+    throw new KeelCreateError(
+      `模板 UI 代际不匹配：期望 ${expectedUiGen}，实际模板缓存为 ${baseline.uiGeneration}（已阻止混用缓存创建）`,
+      {
+        code: "TEMPLATE_UI_GENERATION_MISMATCH",
+        exitCode: EXIT_CODES.SCAFFOLD_FAILED,
+        hint: "请为不同 UI 代际使用匹配的模板来源/提交 SHA 与独立的 --cache-dir"
+      }
+    );
+  }
+  if (resolved.uiGeneration && !baseline.uiGeneration) {
+    throw new KeelCreateError(
+      `目标为 ${resolved.uiGeneration} 项目，但所选模板未声明可核验的 ${resolved.uiGeneration} UI 依赖`,
+      {
+        code: "TEMPLATE_UI_GENERATION_MISMATCH",
+        exitCode: EXIT_CODES.SCAFFOLD_FAILED
+      }
+    );
+  }
   onProgress("正在执行模板骨架生成...");
   await runScaffoldScript(scaffoldScriptPath, resolved, { scaffoldStdout: options.scaffoldStdout });
   onProgress("正在写入应用中文名与项目描述...");
@@ -3220,7 +3367,7 @@ var generate = async (resolved, options = {}) => {
     port: resolved.port
   });
   const generated = await readBaseline(targetProjectRoot, commit);
-  const isOfficialTemplate = resolved.templateUrl === DEFAULT_TEMPLATE_URL && resolved.templateBranch === DEFAULT_TEMPLATE_BRANCH;
+  const isOfficialTemplate = resolved.templateUrl === DEFAULT_TEMPLATE_URL && (resolved.templateBranch === DEFAULT_V3_TEMPLATE_BRANCH || resolved.templateBranch === DEFAULT_V4_TEMPLATE_BRANCH);
   if (isOfficialTemplate && (!generated.skillsVersion || !generated.lockfileSha256) || baseline.lockfileSha256 && baseline.lockfileSha256 !== generated.lockfileSha256 || baseline.skillsVersion && baseline.skillsVersion !== generated.skillsVersion) {
     throw new KeelCreateError("生成项目的依赖锁或 Skills 与模板不一致，请检查模板生成脚本", {
       code: "TEMPLATE_BASELINE_MISMATCH",
@@ -3867,10 +4014,11 @@ function classifyUpgradePath({ name, fromSpec, status }) {
     };
   }
   if (status === "blocked") {
+    const isV3Origin = parsed.version.startsWith("3.");
     return {
       path: "major-migration",
       tool: "@keel-ui/codemod",
-      reason: "目标版本跨主版本或存在 peer 依赖冲突，需走独立迁移/人工确认流程"
+      reason: isV3Origin ? "目标版本跨主版本（如 v3 → v4 Antdv Next）或存在 peer 冲突，默认仅输出差异报告不自动升级；请显式运行 npx @keel-ui/codemod v3-to-v4 --dry-run 并对照人工迁移清单处理" : "目标版本跨主版本或存在 peer 依赖冲突，需走独立迁移/人工确认流程"
     };
   }
   return {
@@ -4863,6 +5011,8 @@ export {
   DEFAULT_TEMPLATE_BRANCH,
   DEFAULT_TEMPLATE_COMMIT,
   DEFAULT_TEMPLATE_URL,
+  DEFAULT_V4_TEMPLATE_BRANCH,
+  DEFAULT_V4_TEMPLATE_COMMIT,
   ENGINEERING_FOUNDATION_PACKAGES,
   EXIT_CODES,
   GIT_NETWORK_TIMEOUT_MS,

@@ -8,7 +8,61 @@ import test from 'node:test';
 
 const repoRoot = resolve(import.meta.dirname, '..');
 
-test('Keel UI v3 轻量化工程底座契约：构建插件与微应用运行时统一收敛至 @keel-ui/* 工程包', async () => {
+/**
+ * 逐包校验模板依赖清单是否符合目标 Keel UI v4 兼容组合（区分 UI 底座 4.x 与 v3-foundation 工程层 3.x）。
+ *
+ * @param {Record<string, any>} rootPkg 根 package.json
+ * @param {Record<string, any>} appPkg packages/package.json
+ */
+export function assertV4TemplateDependencyMatrix(rootPkg, appPkg) {
+  const deps = appPkg.dependencies ?? {};
+  const devDeps = appPkg.devDependencies ?? {};
+  const rootDevDeps = rootPkg.devDependencies ?? {};
+
+  // 1. UI 承载元包与 Antdv Next 底座（严格 v4 组合，禁止混入旧底座）
+  assert.match(String(deps['@keel-ui/components'] ?? ''), /^\^?4\./, '@keel-ui/components 应为 4.x');
+  assert.match(String(deps['antdv-next'] ?? ''), /^\^?1\.8\./, 'antdv-next 应满足 ^1.8.7');
+  assert.match(String(deps['@antdv-next/icons'] ?? ''), /^\^?1\.1\./, '@antdv-next/icons 应满足 ^1.1.2');
+  assert.match(String(deps.dayjs ?? ''), /^\^?1\.11\.(?:2[3-9]|[3-9]\d)/, 'dayjs 应满足 ^1.11.23');
+
+  for (const legacy of ['ant-design-vue', '@ant-design/icons-vue', '@formily/core', '@formily/vue', '@formily/antdv']) {
+    assert.equal(deps[legacy], undefined, `v4 模板禁止直接依赖 ${legacy}`);
+    assert.equal(devDeps[legacy], undefined, `v4 模板 devDependencies 禁止依赖 ${legacy}`);
+    assert.equal(rootDevDeps[legacy], undefined, `v4 模板根 devDependencies 禁止依赖 ${legacy}`);
+  }
+
+  // 2. UI 中立能力包与五大工程基础包（v3-foundation 拓扑，不机械跟升 4.x）
+  const expectedAppDeps = {
+    '@keel-ui/app-runtime': /^\^?3\.[2-9]\d*\./,
+    '@keel-ui/hooks': /^\^?3\.[3-9]\d*\./,
+    '@keel-ui/tokens': /^\^?3\.[3-9]\d*\./,
+    '@keel-ui/utils': /^\^?3\./,
+  };
+  for (const [name, pattern] of Object.entries(expectedAppDeps)) {
+    assert.ok(deps[name], `packages/package.json 缺少依赖 ${name}`);
+    assert.match(deps[name], pattern, `${name} 版本范围不满足兼容基线，实际为 ${deps[name]}`);
+  }
+
+  for (const name of ['@keel-ui/tsconfig', '@keel-ui/vite-config']) {
+    assert.ok(devDeps[name], `packages/package.json 缺少工程基础包 ${name}`);
+    assert.match(devDeps[name], /^\^?4\./, `${name} 在 v4 已切换至 antdv-next 契约，版本应为 4.x，实际为 ${devDeps[name]}`);
+  }
+
+  assert.ok(rootDevDeps['@keel-ui/eslint-config'], '根 package.json 缺少工程基础包 @keel-ui/eslint-config');
+  assert.match(
+    rootDevDeps['@keel-ui/eslint-config'],
+    /^\^?4\./,
+    `@keel-ui/eslint-config 在 v4 已拦截旧底座，版本应为 4.x，实际为 ${rootDevDeps['@keel-ui/eslint-config']}`
+  );
+  assert.ok(rootDevDeps['@keel-ui/orval-config'], '根 package.json 缺少工程基础包 @keel-ui/orval-config');
+  assert.match(
+    rootDevDeps['@keel-ui/orval-config'],
+    /^\^?3\./,
+    `@keel-ui/orval-config 保持 3.x 向后兼容，实际为 ${rootDevDeps['@keel-ui/orval-config']}`
+  );
+}
+
+test('Keel UI v4 轻量化工程底座契约：构建插件与微应用运行时统一收敛至 @keel-ui/* 工程包', async () => {
   assert.equal(existsSync(resolve(repoRoot, 'packages/vite-plugins')), false, '公共构建插件已收敛至 @keel-ui/vite-config');
   assert.equal(existsSync(resolve(repoRoot, 'packages/src/runtime')), false, '微应用生命周期已收敛至 @keel-ui/app-runtime');
   assert.equal(existsSync(resolve(repoRoot, 'packages/src/polyfills')), false, 'Chrome 90 Polyfill 已收敛至 @keel-ui/app-runtime');
@@ -18,33 +72,41 @@ test('Keel UI v3 轻量化工程底座契约：构建插件与微应用运行时
   assert.doesNotMatch(viteConfig, /createKeelUiPlugin|keelComponentsIsolation|keelRootEntry|keelDevOptimizer/);
   assert.doesNotMatch(viteConfig, /@keel-ui\/components\/vite/);
   assert.doesNotMatch(viteConfig, /@formily\/(core|vue|antdv)/);
+  assert.doesNotMatch(viteConfig, /ant-design-vue/);
 });
 
-test('Keel UI v3 依赖契约：对齐 ^3.0.0 领域包与五大工程基础包且零直接依赖 @formily/*', async () => {
+test('Keel UI v4 逐包依赖兼容矩阵：校验 v4 UI 与 v3-foundation 工程层组合并保留 v3 混装反例', async () => {
   const rootPkg = JSON.parse(await readFile(resolve(repoRoot, 'package.json'), 'utf8'));
-  const pkg = JSON.parse(await readFile(resolve(repoRoot, 'packages/package.json'), 'utf8'));
-  const deps = pkg.dependencies ?? {};
-  const devDeps = pkg.devDependencies ?? {};
-  const rootDevDeps = rootPkg.devDependencies ?? {};
+  const appPkg = JSON.parse(await readFile(resolve(repoRoot, 'packages/package.json'), 'utf8'));
+  assertV4TemplateDependencyMatrix(rootPkg, appPkg);
 
-  for (const name of ['@keel-ui/app-runtime', '@keel-ui/components', '@keel-ui/hooks', '@keel-ui/tokens', '@keel-ui/utils']) {
-    assert.ok(deps[name], `packages/package.json 缺少 v3 依赖 ${name}`);
-    assert.match(deps[name], /^\^?3\./, `${name} 版本应为 3.x，实际为 ${deps[name]}`);
-  }
+  // 反例 1：回退到旧 v3 @keel-ui/components 必须失败
+  assert.throws(
+    () =>
+      assertV4TemplateDependencyMatrix(rootPkg, {
+        ...appPkg,
+        dependencies: { ...appPkg.dependencies, '@keel-ui/components': '^3.6.1' },
+      }),
+    /@keel-ui\/components/
+  );
 
-  for (const name of ['@keel-ui/tsconfig', '@keel-ui/vite-config']) {
-    assert.ok(devDeps[name], `packages/package.json 缺少工程基础包 ${name}`);
-    assert.match(devDeps[name], /^\^?3\./, `${name} 版本应为 3.x，实际为 ${devDeps[name]}`);
-  }
-
-  for (const name of ['@keel-ui/eslint-config', '@keel-ui/orval-config']) {
-    assert.ok(rootDevDeps[name], `根 package.json 缺少工程基础包 ${name}`);
-    assert.match(rootDevDeps[name], /^\^?3\./, `${name} 版本应为 3.x，实际为 ${rootDevDeps[name]}`);
-  }
-
-  for (const legacy of ['@formily/core', '@formily/vue', '@formily/antdv']) {
-    assert.equal(deps[legacy], undefined, `v3 不再直接依赖 ${legacy}`);
-  }
+  // 反例 2：混装旧底座 ant-design-vue 或 @ant-design/icons-vue 必须失败
+  assert.throws(
+    () =>
+      assertV4TemplateDependencyMatrix(rootPkg, {
+        ...appPkg,
+        dependencies: { ...appPkg.dependencies, 'ant-design-vue': '^4.2.6' },
+      }),
+    /ant-design-vue/
+  );
+  assert.throws(
+    () =>
+      assertV4TemplateDependencyMatrix(rootPkg, {
+        ...appPkg,
+        dependencies: { ...appPkg.dependencies, '@ant-design/icons-vue': '^7.0.1' },
+      }),
+    /@ant-design\/icons-vue/
+  );
 });
 
 if (existsSync(resolve(repoRoot, 'scripts/create-microapp.mjs'))) {
@@ -59,9 +121,13 @@ if (existsSync(resolve(repoRoot, 'scripts/create-microapp.mjs'))) {
     for (const file of ['package.json', 'packages/package.json']) {
       await copyFile(resolve(repoRoot, file), resolve(template, file));
     }
-    const run = (...args) => execFileSync(process.execPath, [script, '--skip-skills', ...args], {
-      cwd: template, stdio: 'pipe', timeout: 10000, env: { ...process.env, PATH: root },
-    });
+    const run = (...args) =>
+      execFileSync(process.execPath, [script, '--skip-skills', ...args], {
+        cwd: template,
+        stdio: 'pipe',
+        timeout: 10000,
+        env: { ...process.env, PATH: root },
+      });
     assert.throws(() => run('--name', '../escaped'), /无效项目名/);
     assert.throws(() => run('--port', '65536'), /端口必须/);
     assert.throws(() => run('--target-dir', resolve(template, 'nested')), /模板内部/);
@@ -73,15 +139,22 @@ if (existsSync(resolve(repoRoot, 'scripts/create-microapp.mjs'))) {
     };
     assert.deepEqual(await versions('stable', 'package.json'), await versions('template', 'package.json'));
     if (process.platform === 'win32') return;
-    await writeFile(resolve(root, 'npm'), `#!/bin/sh
-echo '["3.0.0","3.1.8","4.0.0","3.2.0-beta.1"]'
-`, {mode: 0o755});
-    await writeFile(resolve(root, 'pnpm'), '#!/bin/sh\nexit 0\n', {mode: 0o755});
+    await writeFile(
+      resolve(root, 'npm'),
+      `#!/bin/sh
+echo '["3.0.0","3.1.8","3.2.5","4.0.0","4.1.2","5.0.0","3.3.0-beta.1","4.2.0-beta.1"]'
+`,
+      { mode: 0o755 }
+    );
+    await writeFile(resolve(root, 'pnpm'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     run('--name', 'updated', '--target-dir', root, '--latest-deps');
     const workspace = await versions('updated', 'package.json');
     const app = await versions('updated', 'packages/package.json');
-    for (const name of ['eslint-config','orval-config']) assert.equal(workspace['@keel-ui/'+name], '^3.1.8');
-    for (const name of ['app-runtime','vite-config','tsconfig']) assert.equal(app['@keel-ui/'+name], '^3.1.8');
-    assert.equal(app['@keel-ui/components'], (await versions('stable','packages/package.json'))['@keel-ui/components']);
+    assert.equal(workspace['@keel-ui/eslint-config'], '^4.1.2');
+    assert.equal(workspace['@keel-ui/orval-config'], '^3.2.5');
+    assert.equal(app['@keel-ui/app-runtime'], '^3.2.5');
+    for (const name of ['vite-config', 'tsconfig', 'components']) assert.equal(app['@keel-ui/' + name], '^4.1.2');
+    assert.equal(app['@keel-ui/hooks'], '^3.3.1');
+    assert.equal(app['@keel-ui/tokens'], '^3.4.0');
   });
 }

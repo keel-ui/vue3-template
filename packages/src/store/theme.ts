@@ -1,14 +1,9 @@
 import { defineStore } from 'pinia';
 import { ref, computed, watch } from 'vue';
-import { theme as antdTheme } from 'ant-design-vue';
+import type { ThemeConfig } from 'antdv-next';
+import { allocateKeelCssVarKey, resolveKeelAntdThemeConfig } from '@keel-ui/components';
 import { applyKeelTheme } from '@keel-ui/tokens';
-import type { MicroAppThemeConfigDto } from '@keel-ui/app-runtime';
-
-type ThemeConfig = {
-  token?: Record<string, any>;
-  components?: Record<string, any>;
-  algorithm?: any[];
-};
+import { runWithElementThemeScope, syncTargetVxeTheme, type MicroAppThemeConfigDto } from '@keel-ui/app-runtime';
 
 type ThemePersist = {
   primaryColor: string;
@@ -19,10 +14,9 @@ type ThemePersist = {
 const STORAGE_KEY = 'micro_theme_v1';
 
 /**
- * 获取基础 Ant Design 主题配置
+ * 获取基础 Antdv Next 主题配置
  */
 const getBaseThemeConfig = () => {
-  // 默认的 Ant Design 主题配置
   return {
     token: {
       // 品牌色
@@ -81,7 +75,6 @@ const getBaseThemeConfig = () => {
   };
 };
 
-// 获取基础主题配置
 const baseAntdThemeConfig = getBaseThemeConfig();
 
 /**
@@ -117,13 +110,8 @@ export const useThemeStore = defineStore('theme', () => {
   const primaryColor = ref<string>('#3371ff');
   const isDarkMode = ref<boolean>(false);
   const isCompactMode = ref<boolean>(false);
-
-  const algorithms = computed(() => {
-    const algos = [] as any[];
-    if (isDarkMode.value) algos.push(antdTheme.darkAlgorithm);
-    if (isCompactMode.value) algos.push(antdTheme.compactAlgorithm);
-    return algos;
-  });
+  const prefixCls = ref<string>('ant');
+  const cssVarKey = ref<string>(allocateKeelCssVarKey('app'));
 
   const themeTokens = computed(() => ({
     ...baseAntdThemeConfig.token,
@@ -131,44 +119,76 @@ export const useThemeStore = defineStore('theme', () => {
     colorInfo: primaryColor.value,
   }));
 
-  const themeConfig = computed<ThemeConfig>(() => ({
-    ...baseAntdThemeConfig,
-    token: themeTokens.value,
-    algorithm: algorithms.value,
-  }));
-
-  let root = document.documentElement;
-  const getPopupContainer = () => (root === document.documentElement ? document.body : root);
-  const syncCssVariables = () => {
-    // 统一注入 keel & 兼容变量
-    const keelPalette = applyKeelTheme({
-      primary: primaryColor.value,
-      mirrorToLegacy: true,
-      target: root,
+  const themeConfig = computed<ThemeConfig>(() =>
+    resolveKeelAntdThemeConfig({
+      theme: {
+        primary: primaryColor.value,
+        dark: isDarkMode.value,
+        compact: isCompactMode.value,
+      },
       dark: isDarkMode.value,
-    });
+      compact: isCompactMode.value,
+      token: themeTokens.value,
+      components: baseAntdThemeConfig.components,
+      prefixCls: prefixCls.value,
+      cssVarKey: cssVarKey.value,
+    })
+  );
 
-    // vxe 默认 light 主题会把主色回落到 #409eff，需要在运行时桥接到当前主题色。
-    syncVxeThemeVariables(root, keelPalette.primary);
+  let root: HTMLElement = document.documentElement;
+  const getPopupContainer = () => (root === document.documentElement ? document.body : root);
 
-    // 文本和背景色变量（保留暗色/紧凑模式逻辑）
-    root.style.setProperty('--text-color-rgb', isDarkMode.value ? '232, 232, 232' : '0, 0, 0');
-    root.style.setProperty('--text-color', isDarkMode.value ? '#e8e8e8' : 'rgba(0, 0, 0, 0.88)');
-    root.style.setProperty('--text-color-secondary', isDarkMode.value ? '#a6a6a6' : 'rgba(0, 0, 0, 0.65)');
-    root.style.setProperty('--bg-color', isDarkMode.value ? '#141414' : '#f0f2f5');
-    root.style.setProperty('--bg-color-container', isDarkMode.value ? '#1f1f1f' : '#ffffff');
-    root.style.setProperty('--border-color', isDarkMode.value ? '#424242' : '#d9d9d9');
-    root.style.setProperty('--border-color-split', isDarkMode.value ? '#303030' : '#f0f0f0');
+  /**
+   * 绑定当前挂载周期分配的实例前缀与作用域根节点（由 `bootstrapMicroApp.setupApp` 调用）。
+   *
+   * @param instanceId 本次挂载的全局唯一实例标识
+   * @param target 主题变量与作用域属性写入的目标节点
+   */
+  const bindInstance = (instanceId: string, target: HTMLElement = document.documentElement) => {
+    prefixCls.value = instanceId;
+    cssVarKey.value = allocateKeelCssVarKey(instanceId);
+    root = target;
+  };
+
+  const syncCssVariables = () => {
+    const applyAll = () => {
+      // 统一注入 keel & 兼容变量
+      const keelPalette = applyKeelTheme({
+        primary: primaryColor.value,
+        mirrorToLegacy: true,
+        target: root,
+        dark: isDarkMode.value,
+      });
+
+      // 同步当前实例根节点上的 VXE 明暗属性与主色变量
+      syncTargetVxeTheme(root, isDarkMode.value);
+      syncVxeThemeVariables(root, keelPalette.primary);
+
+      // 文本和背景色变量（保留暗色/紧凑模式逻辑）
+      root.style.setProperty('--text-color-rgb', isDarkMode.value ? '232, 232, 232' : '0, 0, 0');
+      root.style.setProperty('--text-color', isDarkMode.value ? '#e8e8e8' : 'rgba(0, 0, 0, 0.88)');
+      root.style.setProperty('--text-color-secondary', isDarkMode.value ? '#a6a6a6' : 'rgba(0, 0, 0, 0.65)');
+      root.style.setProperty('--bg-color', isDarkMode.value ? '#141414' : '#f0f2f5');
+      root.style.setProperty('--bg-color-container', isDarkMode.value ? '#1f1f1f' : '#ffffff');
+      root.style.setProperty('--border-color', isDarkMode.value ? '#424242' : '#d9d9d9');
+      root.style.setProperty('--border-color-split', isDarkMode.value ? '#303030' : '#f0f0f0');
+    };
+
+    if (typeof runWithElementThemeScope === 'function') {
+      runWithElementThemeScope(root, applyAll, prefixCls.value);
+    } else {
+      applyAll();
+    }
   };
 
   const init = (incoming?: MicroAppThemeConfigDto, target = document.documentElement) => {
     root = target;
-    // 尝试从 localStorage 恢复主题配置
+    // 独立模式与旧版持久化缓存兼容：读取 micro_theme_v1 已存偏好（不覆盖宿主实时下发）
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as ThemePersist;
-        if (saved.primaryColor) primaryColor.value = saved.primaryColor;
+        const saved = JSON.parse(raw) as Partial<ThemePersist>;
+        if (typeof saved.primaryColor === 'string' && saved.primaryColor) primaryColor.value = saved.primaryColor;
         if (typeof saved.isDarkMode === 'boolean') isDarkMode.value = saved.isDarkMode;
         if (typeof saved.isCompactMode === 'boolean') isCompactMode.value = saved.isCompactMode;
       }
@@ -176,37 +196,31 @@ export const useThemeStore = defineStore('theme', () => {
       // ignore
     }
 
-    // 优先使用主应用传递的主题配置
+    // 优先使用主应用传递的可序列化主题数据，不依赖跨包算法函数引用比较
     if (typeof incoming?.token?.colorPrimary === 'string') {
       primaryColor.value = incoming.token.colorPrimary;
     }
     if (incoming?.mode) {
-      isDarkMode.value = incoming.mode.dark;
-      isCompactMode.value = incoming.mode.compact;
+      isDarkMode.value = Boolean(incoming.mode.dark);
+      isCompactMode.value = Boolean(incoming.mode.compact);
     }
 
-    // 初始化时同步CSS变量
     syncCssVariables();
   };
 
   const applyFromMain = (incoming?: MicroAppThemeConfigDto) => {
     if (!incoming) return;
 
-    // 更新主题色
     if (typeof incoming.token?.colorPrimary === 'string') {
       primaryColor.value = incoming.token.colorPrimary;
     }
 
-    // 新协议使用普通布尔值描述模式；旧门户仍可通过算法引用保持兼容。
+    // 严格消费可序列化的 mode.dark / mode.compact，避免跨包比较算法函数引用
     if (incoming.mode) {
-      isDarkMode.value = incoming.mode.dark;
-      isCompactMode.value = incoming.mode.compact;
-    } else if (incoming.algorithm && Array.isArray(incoming.algorithm)) {
-      isDarkMode.value = incoming.algorithm.includes(antdTheme.darkAlgorithm);
-      isCompactMode.value = incoming.algorithm.includes(antdTheme.compactAlgorithm);
+      isDarkMode.value = Boolean(incoming.mode.dark);
+      isCompactMode.value = Boolean(incoming.mode.compact);
     }
 
-    // 同步CSS变量
     syncCssVariables();
   };
 
@@ -231,7 +245,7 @@ export const useThemeStore = defineStore('theme', () => {
     isCompactMode.value = enabled;
   };
 
-  // 监听主题变化，同步CSS变量和持久化
+  // 监听主题变化，同步 CSS 变量与独立模式持久化
   watch([primaryColor, isDarkMode, isCompactMode], () => {
     // 门户下发的主题只作用于本次挂载，避免覆盖独立应用在同源下的偏好。
     if (root === document.documentElement) persist();
@@ -243,16 +257,18 @@ export const useThemeStore = defineStore('theme', () => {
     primaryColor,
     isDarkMode,
     isCompactMode,
+    prefixCls,
+    cssVarKey,
     // getters
     themeTokens,
     themeConfig,
-    algorithms,
     // actions
-    getPopupContainer,
+    bindInstance,
     init,
     applyFromMain,
     setPrimaryColor,
     setDarkMode,
     setCompactMode,
+    getPopupContainer,
   };
 });

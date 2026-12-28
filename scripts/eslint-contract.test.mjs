@@ -5,9 +5,11 @@ import { ESLint } from 'eslint';
 
 const eslint = new ESLint({ cwd: resolve(import.meta.dirname, '..') });
 
-test('业务 TS 和 Vue 都拦截绕过组件与接口契约的写法', async () => {
+test('业务 TS 和 Vue 都拦截绕过组件与接口契约以及跨代混用旧库的写法', async () => {
   for (const [source, rule] of [
-    ["import { Table as Grid } from 'ant-design-vue';", 'no-restricted-imports'],
+    ["import { Table as Grid } from 'antdv-next';", 'no-restricted-imports'],
+    ["import { Button } from 'ant-design-vue';", 'no-restricted-imports'],
+    ["import { UserOutlined } from '@ant-design/icons-vue';", 'no-restricted-imports'],
     ["import Form from '@formily/antdv';", 'no-restricted-imports'],
     ["fetch('/api');", 'no-restricted-globals'],
     ["globalThis.fetch('/api');", 'no-restricted-globals'],

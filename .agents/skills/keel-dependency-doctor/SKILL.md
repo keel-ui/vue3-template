@@ -22,10 +22,11 @@ description: 对前端或移动端微应用的 package.json 执行静态依赖�
 - **纯静态只读体检**：内置脚本读取 `package.json` 与显式指定的源码，严禁触碰 `.npmrc`、读取私服鉴权 Token 或在未经确认时执行 `pnpm up` / 改写锁文件。
 - **必须联动 MCP 核对消费契约**：凡体检报告中检出 `@keel-ui/components`，必须调用 `@keel-ui/mcp` 的 `get_consumption_contract({ componentsVersion })` 核对当前版本与目标版本的包入口及 peerDependencies；未知版本严禁凭记忆推断新能力。
 - **阻断级依赖违规必须标红**：
-  - 移动端微应用（含 `vant` / `@keel-ui/mobile-formily` / `@capacitor/core`）严禁引入 `@keel-ui/components`、`ant-design-vue`、`vxe-table`；
-  - v3 业务微应用禁止直接依赖旧 `@formily/*` 包；
+  - 移动端微应用（含 `vant` / `@keel-ui/mobile-formily` / `@capacitor/core`）严禁引入 `@keel-ui/components`、`ant-design-vue`、`antdv-next`、`vxe-table`；
+  - 同一工程禁止混装 v3（`ant-design-vue` / `3.x` UI 包）与 v4（`antdv-next` / `4.x` UI 包），未经验证的预发布 RC 版本禁止触发自动安装建议；
+  - 业务微应用禁止直接依赖旧 `@formily/*` 包；
   - 严禁在生产项目中使用 `latest`、`*`、`next` 等不可复现浮动版本。
-- **升级核查**：迁移遗留配置应移除已退役的 `@keel-ui/components/vite`，完整升级走 [v3 迁移](../keel-v3-migration/SKILL.md)。
+- **升级核查**：v3 存量项目不得自动被提示升级至 v4；v2 → v3 移除已退役 `@keel-ui/components/vite` 走 [v3 迁移](../keel-v3-migration/SKILL.md)（`v2-to-v3`），v3 → v4 底座切换必须显式使用 `npx @keel-ui/codemod v3-to-v4 --dry-run` 并参照 `/guide/migration-v4` 整组验证。
 
 ## 标准代码骨架
 

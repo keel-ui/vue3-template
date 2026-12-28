@@ -43,10 +43,12 @@ const modes = ['production.standalone', 'production'];
 
 async function checkPage(page, { demo }) {
   await page.locator('.micro-app').waitFor({ state: 'attached' });
-  if (!demo) return;
+  if (!demo) return false;
   const table = page.locator('.table-container-demo');
   await table.getByText('张三', { exact: true }).first().waitFor();
   await table.getByText('赵六', { exact: true }).first().waitFor();
+  // 校验分页汇总与页容量控件渲染正常
+  await table.getByText(/共\s*4\s*条/).first().waitFor();
   const view = table.getByRole('button', { name: '查看', exact: true });
   assert.ok(await view.first().isDisabled());
   await view.nth(1).click();
@@ -56,6 +58,7 @@ async function checkPage(page, { demo }) {
   await company.waitFor();
   await page.getByText('个人', { exact: true }).click();
   await company.waitFor({ state: 'hidden' });
+  return true;
 }
 
 async function checkEnglish(page, { demo }) {
@@ -65,8 +68,16 @@ async function checkEnglish(page, { demo }) {
   await page.locator('.table-container-demo').getByText('Gender', { exact: true }).first().waitFor();
 }
 
+async function checkTraditionalChinese(page, { demo }) {
+  await page.locator('.micro-app[lang="zh-TW"]').waitFor();
+  if (!demo) return;
+  await page.getByText('企業', { exact: true }).waitFor();
+  await page.locator('.table-container-demo').getByText('性別', { exact: true }).first().waitFor();
+}
+
 async function checkStandalone(page, showLayout, route) {
-  await checkPage(page, route);
+  const demoRan = await checkPage(page, route);
+  if (route.demo) assert.equal(demoRan, true, 'Demo 分支断言必须实际执行');
   assert.equal(page.url(), origin + route.deepLink);
   if (!showLayout) return;
   await page.locator('.main-layout').waitFor();
@@ -128,21 +139,29 @@ async function checkEmbedded(page, appName, routerBase, route) {
   await assert.rejects(lifecycle('mount', null), /container|容器/i);
   assert.equal(await page.locator('body > #app').textContent(), '门户');
   await lifecycle('mount', initial);
-  await checkPage(page, route);
+  const demoRan = await checkPage(page, route);
+  if (route.demo) assert.equal(demoRan, true, '门户模式 Demo 分支断言必须实际执行');
   assert.equal(page.url(), origin + routerBase + route.deepLink);
   assert.equal(await page.locator('.main-layout').count(), 0);
   const primary = () =>
     page.locator('#portal #app').evaluate(el => el.style.getPropertyValue('--keel-color-primary-6'));
   assert.equal(await primary(), '#34781f');
   await lifecycle('update', {
-    locale: 'en-US',
+    locale: 'zh-TW',
     localeRevision: 2,
+    themeConfig: { token: { colorPrimary: '#98401d' }, mode: { dark: true, compact: true } },
+  });
+  await checkTraditionalChinese(page, route);
+  await lifecycle('update', {
+    locale: 'en-US',
+    localeRevision: 3,
     themeConfig: { token: { colorPrimary: '#98401d' }, mode: { dark: true, compact: true } },
   });
   await lifecycle('update', { locale: 'zh-CN', localeRevision: 1 });
   await checkEnglish(page, route);
   assert.equal(await primary(), '#98401d');
   assert.equal(await page.locator('#portal #app').getAttribute('data-keel-theme'), 'dark');
+  assert.equal(await page.locator('#portal #app').getAttribute('data-vxe-ui-theme'), 'dark');
 
   const next = route.demo ? '/login' : route.path + '?source=host';
   await emit('microapp-route-sync', routerBase + next);
@@ -265,7 +284,12 @@ try {
   }
   const localChrome = !existsSync(chromium.executablePath()) && existsSync('/Applications/Google Chrome.app');
   const browser = await chromium.launch({ channel: localChrome ? 'chrome' : undefined });
+  console.log(`Browser: Chromium ${browser.version()}${localChrome ? ' (local chrome)' : ' (Playwright managed)'}`);
   try {
+    if (!process.env.BROWSER_TEST_PATH) {
+      assert.equal(primaryRoute.path, '/table', '默认路由应解析至 /table');
+      assert.equal(primaryRoute.entry, 'src/views/Demo/index.vue', '默认路由入口应解析至 src/views/Demo/index.vue');
+    }
     for (const route of routes) {
       const routeContext = createRouteContext(route);
       for (const mode of modes) await checkBuild(browser, join(root, mode), mode, routeContext);

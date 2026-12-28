@@ -2,9 +2,9 @@ name: CI Checks
 
 on:
   push:
-    branches: [main, template]
+    branches: [main, template, v4]
   pull_request:
-    branches: [main, template]
+    branches: [main, template, v4]
   workflow_dispatch:
 
 permissions:

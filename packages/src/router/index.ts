@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
-import { TableOutlined } from '@ant-design/icons-vue';
+import { TableOutlined } from '@antdv-next/icons';
 import { MENU_TYPE } from './utils';
 
 const routes: RouteRecordRaw[] = [

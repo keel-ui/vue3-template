@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Textarea, Segmented } from 'ant-design-vue';
+import { TextArea, Segmented } from 'antdv-next';
 import { KButton } from '@keel-ui/components';
 import {
   KeyOutlined,
@@ -8,7 +8,7 @@ import {
   DeleteOutlined,
   InfoCircleOutlined,
   QuestionCircleOutlined,
-} from '@ant-design/icons-vue';
+} from '@antdv-next/icons';
 import LocalePicker from '@/components/LocalePicker/index.vue';
 import { useDevAuth } from './hooks/useDevAuth';
 
@@ -60,7 +60,7 @@ const {
             </span>
           </label>
 
-          <Textarea
+          <TextArea
             v-if="activeMode === 'bff'"
             id="auth-credential-input"
             v-model:value="cookieInput"
@@ -69,7 +69,7 @@ const {
             class="credential-textarea"
             allow-clear
           />
-          <Textarea
+          <TextArea
             v-else
             id="auth-credential-input"
             v-model:value="tokenInput"

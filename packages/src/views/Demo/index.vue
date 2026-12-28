@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { message } from 'ant-design-vue';
 import { KCard, KFormily, KTable } from '@keel-ui/components';
 import { useTableHeight } from '@keel-ui/hooks';
+import { useScopedMessage } from '@/utils/message';
 import { createSchema, createColumns, createActionConfig } from './constant';
 
 defineOptions({ name: 'TableDemo' });
 
 const { t } = useI18n();
+const scopedMessage = useScopedMessage();
 
 /** 初始值保持引用稳定，语言切换不会重建表单。 */
 const initialValues = { userType: 'personal', status: true };
@@ -40,11 +41,11 @@ const tableRef = ref();
 const { tableHeight } = useTableHeight(tableRef, { withPagination: true });
 
 const handleView = (row: any) => {
-  message.info(t('demo.actions.viewDetail', { name: row.name }));
+  scopedMessage.info(t('demo.actions.viewDetail', { name: row.name }));
 };
 
 const handleHide = (row: any) => {
-  message.info(t('demo.actions.hideDetail', { name: row.name }));
+  scopedMessage.info(t('demo.actions.hideDetail', { name: row.name }));
 };
 
 const handleDelete = async (row: any, hideLoading: () => void, close: () => void) => {
@@ -53,7 +54,7 @@ const handleDelete = async (row: any, hideLoading: () => void, close: () => void
   if (idx > -1) tableData.value.splice(idx, 1);
   hideLoading();
   close();
-  message.success(t('demo.actions.deleteSuccess'));
+  scopedMessage.success(t('demo.actions.deleteSuccess'));
 };
 
 const actionConfig = computed(() =>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, h } from 'vue';
+import { computed, h, type Component } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { RouteRecordRaw } from 'vue-router';
-import { Menu, type ItemType } from 'ant-design-vue';
+import { Menu, type MenuItemType, type MenuProps } from 'antdv-next';
 import { useI18n } from 'vue-i18n';
 
 interface Props {
@@ -42,8 +42,10 @@ const resolveRouteTitle = (route: RouteRecordRaw): string => {
   return title;
 };
 
-// Transform routes to Ant Design Vue menu items
-const transformRoutesToItems = (routes: RouteRecordRaw[], parentPath = ''): ItemType[] => {
+type MenuItems = NonNullable<MenuProps['items']>;
+
+/** 将 Vue Router 路由记录递归转换为 Antdv Next Menu items。 */
+const transformRoutesToItems = (routes: RouteRecordRaw[], parentPath = ''): MenuItems => {
   return routes
     .filter(
       route =>
@@ -58,20 +60,30 @@ const transformRoutesToItems = (routes: RouteRecordRaw[], parentPath = ''): Item
 
       const label = children || !route.path ? displayTitle : h(RouterLink, { to: fullPath }, () => displayTitle);
 
-      const routeIcon = route.meta?.icon;
-      const icon = routeIcon ? () => h(routeIcon as any) : undefined;
+      const routeIcon = route.meta?.icon as Component | undefined;
+      const icon = routeIcon ? () => h(routeIcon) : undefined;
 
-      return {
+      if (children?.length) {
+        return {
+          key,
+          label,
+          title: displayTitle,
+          icon,
+          children,
+        };
+      }
+
+      const leaf: MenuItemType = {
         key,
         label,
         title: displayTitle,
         icon,
-        children,
-      } as ItemType;
+      };
+      return leaf;
     });
 };
 
-const menuItems = computed(() => transformRoutesToItems(props.routes));
+const menuItems = computed<MenuItems>(() => transformRoutesToItems(props.routes));
 </script>
 
 <template>
@@ -84,8 +96,8 @@ const menuItems = computed(() => transformRoutesToItems(props.routes));
   border-bottom: none;
   line-height: 64px;
 
-  :deep(.ant-menu-item),
-  :deep(.ant-menu-submenu-title) {
+  :deep([class*='-menu-item']),
+  :deep([class*='-menu-submenu-title']) {
     padding: 0 16px;
 
     &:hover {
@@ -93,7 +105,7 @@ const menuItems = computed(() => transformRoutesToItems(props.routes));
     }
   }
 
-  :deep(.ant-menu-item-selected) {
+  :deep([class*='-menu-item-selected']) {
     font-weight: 500;
   }
 }

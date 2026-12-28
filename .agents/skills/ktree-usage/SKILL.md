@@ -115,7 +115,7 @@ const handleTreeAction = ({ key, node }: { key: string; node: TreeNode }) => {
 </template>
 ```
 
-`Popconfirm` 从 `ant-design-vue` 导入，`KButton` 从 `@keel-ui/components` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
+`Popconfirm` 按当前项目基础组件代际从 `antdv-next`（v4）或 `ant-design-vue`（v3）导入，`KButton` 从 `@keel-ui/components` 导入。如果每个节点都展示删除会过密，把同样的 `Popconfirm` 放到选中节点的页面工具栏。
 
 ## 交付检查清单
 

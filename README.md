@@ -1,6 +1,6 @@
 # vue3-template
 
-Vue 3 微应用模板，同一份源码可接入 qiankun 门户或独立部署。应用使用 Keel UI v3、Pinia、Vue Router 和 Orval。生产构建使用 Vite 8.4.2，TypeScript 6 覆盖业务代码和 Vite 配置，默认兼容目标为 Chrome 90。若已确认终端范围，可在两种生产模式中使用 `VITE_BROWSER_TARGET=baseline-widely-available`。
+Vue 3 微应用模板，同一份源码可接入 qiankun 门户或独立部署。应用使用 Keel UI v4、Antdv Next、Pinia、Vue Router 和 Orval。生产构建使用 Vite 8.4.2，TypeScript 6 覆盖业务代码和 Vite 配置，默认兼容目标为 Chrome 90。若已确认终端范围，可在两种生产模式中使用 `VITE_BROWSER_TARGET=baseline-widely-available`。
 
 浏览器测试与预算检查共用默认路由。只有默认入口仍是 `src/views/Demo/index.vue` 时才检查示例表格和表单。替换为业务页面后，测试继续检查挂载、主题、语言和路由同步。需要鉴权或调用后端时，用 `BROWSER_TEST_PATH=/login pnpm test:browser` 选择无需真实接口的本地页面，测试不会访问业务服务。
 
@@ -19,7 +19,11 @@ pnpm dev
 
 ## 从模板生成新项目
 
-使用 `@keel-ui/create` 时先核对所装 CLI 的 `--help` 和目标模板版本。若要直接验证当前检出的模板，可在模板根目录执行以下命令，目标目录应尚未存在。
+推荐使用 `@keel-ui/create@4`，官方默认入口固定到已验收的 v4 模板提交。旧版 CLI 使用的 `main` 保持 v3，`branch-3.0` 保留迁移前快照。不要将 v3 的锁文件复制到 v4 工程。
+
+已有项目先在独立迁移分支执行 `npx @keel-ui/codemod@3.2.0 v3-to-v4 --dry-run`。按[迁移指南](https://github.com/keel-ui/keel-ui/blob/main/docs/guide/migration-v4.md)核对导入、工程包、实例生命周期和锁。业务接口与权限逻辑按原应用保留。跨异步请求的实例归属见 [API 接入说明](packages/src/api/README.md)。
+
+若要直接验证当前检出的模板，可在模板根目录执行以下命令，目标目录应尚未存在。
 
 ```sh
 node scripts/create-microapp.mjs \
@@ -44,7 +48,7 @@ pnpm dev
 | 工作 | 入口与约定 |
 | --- | --- |
 | 路由与页面 | 在 `packages/src/router/index.ts` 用动态导入声明路由。`views/<模块>/index.vue` 只组合 Hooks 和模板，控制在 150 行内。配置放 `constant.ts`，类型放 `types.ts`，样式在 scoped Less 块引入 `style.less`。 |
-| 轻量组件 | Keel v3 采用「1 + 3」。默认从 `@keel-ui/components` 具名导入 13 个轻量组件中需要的组件和类型。表格用 `KTable`，表单用 `KFormily` 和 JSON Schema。 |
+| 轻量组件 | Keel v4 采用「1 + 3」。默认从 `@keel-ui/components` 具名导入 13 个轻量组件中需要的组件和类型。表格用 `KTable`，表单用 `KFormily` 和 JSON Schema。 |
 | 重型扩展 | `@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview` 各自独立安装，按功能使用 `defineAsyncComponent` 懒加载，避免在启动阶段挂载。 |
 | 样式与主题 | `packages/src/styles/entry.css` 是全局样式入口，由 HTML 加载一次。`packages/src/store/theme.ts` 处理主题变量，页面复用语义 Token。 |
 | 门户集成 | `packages/src/main.ts` 调用 `@keel-ui/app-runtime` 的 `bootstrapMicroApp`。生命周期、路由基路径和宿主参数类型 `MicroAppLifecycleProps` 由运行时包提供。 |

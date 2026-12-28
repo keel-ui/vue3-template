@@ -45,7 +45,7 @@ box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.15);
 
 ## 硬约束（禁止/必须）
 
-- 必须优先让 `KButton`、`KTable`、`KTree`、`KFormily` 和 Ant Design Vue 组件消费 ConfigProvider 主题；非必要不覆盖其主色样式。
+- 必须优先让 `KButton`、`KTable`、`KTree`、`KFormily` 和同代基础组件（v4 `antdv-next` / v3 `ant-design-vue`）消费 ConfigProvider 主题；非必要不覆盖其主色样式。
 - 业务消费代码禁止直接写品牌蓝、主题红及其 hover/active/selected/focus 色阶，包括十六进制、`rgb/rgba/hsl`、渐变和阴影。
 - 必须使用语义 Token；禁止仅按“颜色长得接近”替换，例如把错误态改成主色。
 - `var()` fallback 必须与项目默认 Token 一致；fallback 只负责兼容，不得成为实际换肤来源。
@@ -112,7 +112,7 @@ const themeOptions: KeelThemeOptions = {
 }
 ```
 
-仅在 JS、图表或 Canvas 必须读取计算后色值时，优先使用 Ant Design Vue `theme.useToken()`；若消费微应用 CSS 变量，则通过 `getComputedStyle(document.documentElement)` 读取，不复制默认色板到业务常量。
+仅在 JS、图表或 Canvas 必须读取计算后色值时，优先使用当前已安装基础组件库（v4 `antdv-next` 或 v3 `ant-design-vue`）的 `theme.useToken()`；若消费微应用 CSS 变量，则通过 `getComputedStyle(document.documentElement)` 读取，不复制默认色板到业务常量。
 
 ## 验证流程
 

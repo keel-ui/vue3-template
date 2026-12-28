@@ -30,6 +30,7 @@ node --test scripts/api-contract.test.mjs
 import { detailQualityRule, pageQualityRule } from '@/api';
 import type { QualityRulePage } from '@/api/generated/quality/schemas';
 
+// 在点击或组件生命周期内启动任务。一次查询只用一个 signal，下一次查询创建新控制器。
 async function loadRules(query: QualityRulePage, signal: AbortSignal) {
   const page = await pageQualityRule(query, { signal });
   const rows = page.data ?? [];
@@ -41,6 +42,31 @@ async function loadRules(query: QualityRulePage, signal: AbortSignal) {
 ```
 
 Orval 使用 `axios-functions` 客户端生成具名函数。配置中的 `footer` 根据最终操作名补充 `getApiApi()`，旧代码可在模块顶层解构一次。每次调用工厂都会创建一个对象，其中的函数与具名导出指向同一引用。
+
+## 跨等待的实例归属
+
+上例的两次请求共用一个 `AbortSignal`。首次发请求时记录当前微应用、挂载代数和激活周期，详情在 `await` 后仍归属于同一任务。组件卸载或任务被替换时，应调用对应控制器的 `abort()`。取消仍会拒绝 Promise，全局处理器不会把它显示为断网。
+
+每个任务使用独立的控制器。同一个信号不能换实例、换挂载或换激活周期。检测到归属冲突时，从本次请求起丢弃该信号的反馈，即使使用绑定实例的请求客户端也一样。失活再激活或同模块重挂后，无法判断来源的回调也不再默认投递给当前页面。
+
+如果**首次请求前**就要等待校验、确认框或定时器，请在任务开始时保存作用域。以下函数在组件 setup 中定义，点击时调用。等待后先检查存活，尤其要避免继续执行已过期的写操作。
+
+```ts
+import { useKeelFeedback } from '@keel-ui/components';
+import { pageQualityRule } from '@/api';
+import { captureFeedbackScope, runWithFeedbackScope } from '@/utils/message';
+
+const owner = useKeelFeedback();
+
+async function queryAfterValidation(validate: () => Promise<void>) {
+  const scope = captureFeedbackScope(owner);
+  await validate();
+  if (!scope.isAlive()) return;
+  return runWithFeedbackScope(scope, () => pageQualityRule({ pageIndex: 1 }));
+}
+```
+
+`runWithFeedbackScope` 只绑定回调的同步执行段。无共享信号的多次请求需分别包住实际调用，在整个异步函数外包一层无法跨越内部的 `await`。反馈隔离不会自动取消网络请求。
 
 ## 请求与错误
 

@@ -1,6 +1,6 @@
 {
   "name": "vue3-template",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Vue3 + TypeScript + Vite + Qiankun + Keel UI 前端微应用脚手架模版",
   "private": true,
   "type": "module",
@@ -32,16 +32,7 @@
     "test:contracts": "node --test scripts/api-contract.test.mjs scripts/eslint-contract.test.mjs",
     "test": "pnpm test:router && pnpm test:performance && pnpm test:contracts"
   },
-  "keywords": [
-    "vue3",
-    "typescript",
-    "qiankun",
-    "micro-frontend",
-    "microapp",
-    "data-platform",
-    "vite",
-    "ant-design-vue"
-  ],
+  "keywords": ["vue3", "typescript", "qiankun", "micro-frontend", "microapp", "data-platform", "vite", "antdv-next"],
   "author": "keel-ui",
   "license": "MIT",
   "repository": {
@@ -52,9 +43,9 @@
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
-    "@keel-ui/eslint-config": "^3.0.0",
+    "@keel-ui/eslint-config": "^4.0.0",
     "@keel-ui/orval-config": "^3.0.0",
-    "@keel-ui/skills-cli": "^3.3.0",
+    "@keel-ui/skills-cli": "^3.4.0",
     "@types/node": "^24.0.0",
     "eslint": "10.17.0",
     "husky": "^9.1.7",

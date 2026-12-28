@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Result } from 'ant-design-vue';
+import { Result } from 'antdv-next';
 import { KButton } from '@keel-ui/components';
 
 defineOptions({ name: 'Exception404' });

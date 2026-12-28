@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import RecursiveMenu from '@components/RecursiveMenu.vue';
 import LocaleSelect from '@/components/LocaleSelect/index.vue';
-import { UserOutlined, SettingOutlined, LogoutOutlined, CloudOutlined } from '@ant-design/icons-vue';
+import { UserOutlined, SettingOutlined, LogoutOutlined, CloudOutlined } from '@antdv-next/icons';
 import type { RouteRecordRaw } from 'vue-router';
-import { computed } from 'vue';
+import { computed, h } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { usePageKeepAliveMax } from '@/hooks/usePageKeepAliveMax';
-import { Avatar, Dropdown, Layout, LayoutContent, LayoutHeader, Menu, MenuDivider, MenuItem } from 'ant-design-vue';
+import { Avatar, Dropdown, Layout, LayoutContent, LayoutHeader, type DropdownProps } from 'antdv-next';
 
 interface Props {
   routes: RouteRecordRaw[];
@@ -13,7 +14,17 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const { t } = useI18n();
 const pageKeepAliveMax = usePageKeepAliveMax();
+
+const userDropdownMenu = computed<NonNullable<DropdownProps['menu']>>(() => ({
+  items: [
+    { key: 'center', icon: () => h(UserOutlined), label: t('menu.profile') },
+    { key: 'settings', icon: () => h(SettingOutlined), label: t('menu.settings') },
+    { type: 'divider' },
+    { key: 'logout', danger: true, icon: () => h(LogoutOutlined), label: t('menu.logout') },
+  ],
+}));
 
 /**
  * 过滤导航菜单路由
@@ -69,28 +80,11 @@ const visibleRoutes = computed(() => {
         <div class="actions">
           <LocaleSelect />
 
-          <Dropdown placement="bottomRight" :trigger="['click']">
+          <Dropdown placement="bottomRight" :trigger="['click']" :menu="userDropdownMenu">
             <div class="action-item user-profile">
               <Avatar size="small" src="https://gw.alipayobjects.com/zos/rmsportal/BiazfanxmamNRoxxVxka.png" />
               <span class="username">Admin</span>
             </div>
-            <template #overlay>
-              <Menu class="user-dropdown-menu">
-                <MenuItem key="center">
-                  <template #icon><UserOutlined /></template>
-                  {{ $t('menu.profile') }}
-                </MenuItem>
-                <MenuItem key="settings">
-                  <template #icon><SettingOutlined /></template>
-                  {{ $t('menu.settings') }}
-                </MenuItem>
-                <MenuDivider />
-                <MenuItem key="logout" danger>
-                  <template #icon><LogoutOutlined /></template>
-                  {{ $t('menu.logout') }}
-                </MenuItem>
-              </Menu>
-            </template>
           </Dropdown>
         </div>
       </div>
@@ -179,7 +173,7 @@ const visibleRoutes = computed(() => {
     background: transparent;
     line-height: 64px;
 
-    :deep(.ant-menu-item) {
+    :deep([class*='-menu-item']) {
       top: 0; // Fix alignment
       &::after {
         bottom: 0;
@@ -232,7 +226,7 @@ const visibleRoutes = computed(() => {
 }
 
 .header-search {
-  :deep(.ant-input) {
+  :deep([class*='-input']) {
     border-radius: 4px;
     background-color: var(--keel-bg-hover);
     border: none;

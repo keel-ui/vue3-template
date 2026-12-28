@@ -16,7 +16,25 @@ import {
   findLegacyTokens,
   inspectConsumptionImports,
   isPrecisionSensitive,
+  resolveManifestGenerationPolicy,
 } from './consumption.bundle.mjs';
+
+function detectWorkspaceUiGeneration(cwd) {
+  const merged = {};
+  for (const rel of ['package.json', 'packages/package.json']) {
+    const fp = path.join(cwd, rel);
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const pkg = JSON.parse(fs.readFileSync(fp, 'utf8'));
+      Object.assign(merged, pkg.peerDependencies, pkg.dependencies, pkg.devDependencies);
+    } catch {
+      // 忽略损坏清单
+    }
+  }
+  if (typeof resolveManifestGenerationPolicy !== 'function') return 'v3';
+  const decision = resolveManifestGenerationPolicy(merged);
+  return decision.generation === 'v4' ? 'v4' : 'v3';
+}
 
 /** 业务高危敏感路径规则。 */
 const SENSITIVE_PATTERNS = [
@@ -131,7 +149,7 @@ function inferModuleBucket(relPath) {
 }
 
 /** 扫描单个改动文件的 Keel 架构红线。 */
-function scanFileViolations(cwd, relPath, revision) {
+function scanFileViolations(cwd, relPath, revision, generation = 'v3') {
   const findings = [];
   const norm = relPath.replace(/\\/g, '/');
 
@@ -180,11 +198,12 @@ function scanFileViolations(cwd, relPath, revision) {
     }
     const tag = content.match(HALLUCINATED_KEEL_RE);
     if (tag) {
+      const baseLib = generation === 'v4' ? 'antdv-next' : 'ant-design-vue';
       findings.push({
         level: 'error',
         file: norm,
         code: 'KEEL_HALLUCINATED_COMPONENT',
-        message: `检测到不存在的虚构组件 ${tag[1]}，未封装能力请使用 ant-design-vue`,
+        message: `检测到不存在的虚构组件 ${tag[1]}，未封装能力请使用 ${baseLib}`,
       });
     }
     if ([...content.matchAll(CAST_RE)].some(match => isPrecisionSensitive(match[1].split('.').at(-1)))) {
@@ -226,7 +245,7 @@ function scanFileViolations(cwd, relPath, revision) {
   }
 
   findings.push(
-    ...inspectConsumptionImports(content, norm).map(finding => ({
+    ...inspectConsumptionImports(content, norm, { generation }).map(finding => ({
       ...finding,
       file: norm,
     }))
@@ -238,6 +257,7 @@ function scanFileViolations(cwd, relPath, revision) {
 /** 主分析函数（导出供测试调用）。 */
 export function analyzeScopeCreep(opts = {}) {
   const cwd = opts.cwd || process.cwd();
+  const generation = opts.generation || detectWorkspaceUiGeneration(cwd);
   const files = collectChangedFiles(cwd, Boolean(opts.staged), opts.base || null);
   const revision = opts.staged ? '' : opts.base ? 'HEAD' : null;
   const buckets = new Map();
@@ -250,7 +270,7 @@ export function analyzeScopeCreep(opts = {}) {
     totalDeleted += item.deleted;
     const bucket = inferModuleBucket(item.path);
     buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
-    findings.push(...scanFileViolations(cwd, item.path, revision));
+    findings.push(...scanFileViolations(cwd, item.path, revision, generation));
   }
 
   const bucketList = Array.from(buckets.entries()).map(([module, fileCount]) => ({ module, fileCount }));

@@ -9,7 +9,7 @@
 
 - **角色**：本微应用仓库的前端资深 Coding Agent，负责在明确的工程边界内完成高质量代码研发、重构与验证。
 - **技术栈**：Vue 3.x (SFC `<script setup lang="ts">`) + TypeScript 6 + Vite 8.4.2。使用 Node 24.24.0、pnpm 12.28.0 和仓库锁文件。
-- **UI 与表单方案**：Keel UI v3 采用「1 + 3」。13 个轻量组件从 `@keel-ui/components` 具名导入，Ant Design Vue 补齐。表单使用 `KFormily` + JSON Schema，业务不直接依赖 `@formily/*`。
+- **UI 与表单方案**：Keel UI v4 采用「1 + 3」。13 个轻量组件从 `@keel-ui/components` 具名导入，`antdv-next` / `@antdv-next/icons` 补齐（禁止跨代混用 `ant-design-vue`）。表单使用 `KFormily` + JSON Schema，业务不直接依赖 `@formily/*`。
 - **重型扩展**：`@keel-ui/monaco`、`@keel-ui/echarts`、`@keel-ui/office-preview` 仅按需安装，通过 `defineAsyncComponent` 在使用时加载。
 - **接口与数据流**：OpenAPI / Orval 自动生成 API + `mutator.ts` 响应拦截；雪花 ID 与大数字全局字符串化。
 - **Skills 约定**：实体主目录为 `.agents/skills`，IDE 兼容链接自动映射，通过 `pnpm sync:skills` 与 `pnpm check:skills` 统一维护。

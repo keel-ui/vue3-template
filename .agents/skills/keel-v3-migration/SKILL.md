@@ -11,7 +11,8 @@ description: 将 Keel 2.x 工程迁移到 v3，执行 v2-to-v3 codemod、确认�
 
 ## 不适用场景
 
-常规依赖风险盘点使用 [依赖体检](../keel-dependency-doctor/SKILL.md)。
+- 常规依赖风险盘点使用 [依赖体检](../keel-dependency-doctor/SKILL.md)。
+- **v3 → v4 底座迁移（Ant Design Vue 4 → Antdv Next）**：严禁把 `npx @keel-ui/codemod v2-to-v3` 用于 v4 迁移（反例：在 v3 工程上误跑 `v2-to-v3` 或在未迁完时混装 `ant-design-vue` 与 `antdv-next`）。v3 → v4 必须核对 `get_consumption_contract` / `keel://contract/v4`，先执行 `npx @keel-ui/codemod v3-to-v4 --dry-run` 审阅确定性导入改写与人工核查清单（Drawer `width -> size`、Modal/Drawer `destroyOnClose -> destroyOnHidden`、Select/TreeSelect `dropdownClassName -> classes.popup.root`、槽位及 `.ant-*` 选择器），并参照 `/guide/migration-v4` 整组升级与回退。
 
 ## 硬约束（禁止/必须）
 

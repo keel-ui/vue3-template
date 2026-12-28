@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, h } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Dropdown, Menu, MenuItem } from 'ant-design-vue';
-import { GlobalOutlined, CheckOutlined } from '@ant-design/icons-vue';
+import { Dropdown, type DropdownProps } from 'antdv-next';
+import { GlobalOutlined, CheckOutlined } from '@antdv-next/icons';
 import { setAppLocale, type AppLocale, SUPPORTED_LOCALES } from '@/locales';
 
 defineOptions({ name: 'LocalePicker' });
@@ -29,24 +29,28 @@ const handleSelect = async ({ key }: { key: string | number }) => {
   }
   await setAppLocale(target);
 };
+
+const dropdownMenu = computed<NonNullable<DropdownProps['menu']>>(() => ({
+  selectedKeys: [currentLocale.value],
+  items: localeOptions.map(item => ({
+    key: item.key,
+    label: h('div', { class: 'locale-menu-item' }, [
+      h('span', null, item.label),
+      item.key === currentLocale.value ? h(CheckOutlined, { class: 'check-icon' }) : null,
+    ]),
+  })),
+  onClick: info => {
+    void handleSelect({ key: info.key });
+  },
+}));
 </script>
 
 <template>
-  <Dropdown placement="bottomRight" :trigger="['click']">
+  <Dropdown placement="bottomRight" :trigger="['click']" :menu="dropdownMenu">
     <div class="locale-picker-btn" :title="currentLocaleLabel">
       <GlobalOutlined class="locale-icon" />
       <span class="locale-label">{{ currentLocaleLabel }}</span>
     </div>
-    <template #overlay>
-      <Menu :selected-keys="[currentLocale]" @click="handleSelect">
-        <MenuItem v-for="item in localeOptions" :key="item.key">
-          <div class="locale-menu-item">
-            <span>{{ item.label }}</span>
-            <CheckOutlined v-if="item.key === currentLocale" class="check-icon" />
-          </div>
-        </MenuItem>
-      </Menu>
-    </template>
   </Dropdown>
 </template>
 

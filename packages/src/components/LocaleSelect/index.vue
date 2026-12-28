@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { ref, computed, h, onMounted, onUnmounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { Dropdown, Menu, MenuItem, message } from 'ant-design-vue';
-import { GlobalOutlined, DownOutlined, CheckOutlined, LoadingOutlined } from '@ant-design/icons-vue';
+import { Dropdown, type DropdownProps } from 'antdv-next';
+import { GlobalOutlined, DownOutlined, CheckOutlined, LoadingOutlined } from '@antdv-next/icons';
 import { requestLocaleReload } from '@/locales/reload';
 import { initialLocaleFailed } from '@/locales/adapter';
 import { currentAppLocale, setAppLocale, t, type AppLocale } from '@/locales';
+import { getInjectedFeedbackBridge, useScopedMessage } from '@/utils/message';
 
 /** 独立运行模式的语言选择器，采用现代互联网后台通用的 Dropdown 下拉菜单设计 */
 defineOptions({ name: 'LocaleSelect' });
 
 const route = useRoute();
+const feedbackBridge = getInjectedFeedbackBridge();
+const scopedMessage = useScopedMessage();
 const pending = ref(false);
 const isOpen = ref(false);
 
@@ -39,19 +42,33 @@ const handleSelect = async ({ key }: { key: string | number }): Promise<void> =>
     if (route.path === '/login') {
       await setAppLocale(target);
     } else {
-      await requestLocaleReload(target);
+      await requestLocaleReload(target, feedbackBridge);
     }
   } catch (error) {
     console.error('[i18n] 语言切换失败', error);
-    message.error(t('common.languageLoadFailed'));
+    scopedMessage.error(t('common.languageLoadFailed'));
   } finally {
     pending.value = false;
   }
 };
 
+const dropdownMenu = computed<NonNullable<DropdownProps['menu']>>(() => ({
+  selectedKeys: [currentAppLocale.value],
+  items: localeOptions.map(item => ({
+    key: item.key,
+    label: h('div', { class: 'locale-menu-item' }, [
+      h('span', { class: 'item-label' }, item.label),
+      item.key === currentAppLocale.value ? h(CheckOutlined, { class: 'check-icon' }) : null,
+    ]),
+  })),
+  onClick: info => {
+    void handleSelect({ key: info.key });
+  },
+}));
+
 /** 跨标签页或底层失败错误捕获 */
 const reportFailure = (): void => {
-  message.error(t('common.languageLoadFailed'));
+  scopedMessage.error(t('common.languageLoadFailed'));
 };
 
 onMounted(() => {
@@ -67,7 +84,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Dropdown v-model:open="isOpen" placement="bottomRight" :trigger="['click']" :disabled="pending">
+  <Dropdown
+    v-model:open="isOpen"
+    placement="bottomRight"
+    :trigger="['click']"
+    :disabled="pending"
+    :menu="dropdownMenu"
+    :styles="{ menu: { minWidth: '120px' } }"
+  >
     <div
       class="action-item locale-dropdown-trigger"
       :class="{ 'is-open': isOpen, disabled: pending }"
@@ -78,22 +102,6 @@ onUnmounted(() => {
       <span class="locale-text">{{ currentLocaleLabel }}</span>
       <DownOutlined class="arrow-icon" />
     </div>
-
-    <template #overlay>
-      <Menu
-        :selected-keys="[currentAppLocale]"
-        class="locale-dropdown-menu"
-        style="min-width: 120px"
-        @click="handleSelect"
-      >
-        <MenuItem v-for="item in localeOptions" :key="item.key">
-          <div class="locale-menu-item">
-            <span class="item-label">{{ item.label }}</span>
-            <CheckOutlined v-if="item.key === currentAppLocale" class="check-icon" />
-          </div>
-        </MenuItem>
-      </Menu>
-    </template>
   </Dropdown>
 </template>
 

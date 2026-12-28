@@ -15,7 +15,7 @@ description: 指导 Vue3 微前端（主应用与微应用）中国际化（i18n
 
 ## 语言协议
 
-| 应用代码 | 显示标签 | Ant Design Vue | Day.js | Accept-Language |
+| 应用代码 | 显示标签 | 基础组件库（v3 AntDV / v4 Antdv Next） | Day.js | Accept-Language |
 | --- | --- | --- | --- | --- |
 | zh-CN | 简体中文 | zh_CN | zh-cn | zh-CN,zh;q=0.9 |
 | zh-TW | 繁體中文 | zh_TW | zh-tw | zh-TW,zh;q=0.9 |
@@ -51,7 +51,7 @@ Locale 请求头使用完整应用代码。门户 DTO 只传可序列化的 loca
 
 ## 组件库适配边界
 
-KConfigProvider 只提供组件词典；不替代 Ant Design Vue ConfigProvider，不负责持久化或 HTTP。缺省继承父级/全局语言。KTable/KEditTable 在实际使用时加载、注册 VXE 词典；原生 VXE 可显式 await syncVxeLanguage。仅 setLanguage 而不注册词典不能完成翻译。
+KConfigProvider 提供 Keel 组件词典（v4 下同时通过 `resolveAntdvNextLocale` 自动桥接内层 `antdv-next` ConfigProvider 语言，v3 下仍配合外层 Ant Design Vue ConfigProvider），不负责持久化或 HTTP。缺省继承父级/全局语言。KTable/KEditTable 在实际使用时加载、注册 VXE 词典；原生 VXE 可显式 await syncVxeLanguage。仅 setLanguage 而不注册词典不能完成翻译。
 
 KFormily 自动切换内置校验词典并刷新已有错误，业务自定义校验应在执行时翻译。VXE 和 Formily 校验器是引擎单例，同一引擎不保证多种语言并存。微应用同步到统一门户语言。
 

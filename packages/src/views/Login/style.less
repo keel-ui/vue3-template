@@ -63,12 +63,12 @@
 .mode-segmented-wrapper {
   margin-bottom: 22px;
 
-  :deep(.ant-segmented) {
+  :deep([class*="-segmented"]) {
     background: var(--keel-bg-subtle);
     padding: 3px;
     border-radius: 8px;
 
-    .ant-segmented-item-selected {
+    [class*="-segmented-item-selected"] {
       background: var(--keel-bg-container);
       color: var(--keel-color-primary-6);
       font-weight: 600;
@@ -95,6 +95,7 @@
         align-items: center;
         gap: 6px;
 
+        .keel-icon,
         .anticon {
           color: var(--keel-color-primary-6);
         }

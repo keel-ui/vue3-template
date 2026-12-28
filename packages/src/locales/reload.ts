@@ -1,4 +1,3 @@
-import { Modal } from 'ant-design-vue';
 import {
   createReloadTransaction,
   currentAppLocale,
@@ -6,23 +5,17 @@ import {
   LOCALE_STORAGE_KEY,
   type AppLocale,
 } from '@keel-ui/app-runtime/locale';
+import type { KeelFeedbackBridge } from '@keel-ui/components';
+import { confirmInCurrentInstance, runWithFeedbackScope, type FeedbackExecutionScope } from '@/utils/message';
 import { prepareAppLocale, t } from './index';
 
-/** 门户无法判断所有旧微应用的 dirty 状态，系统内统一提示数据丢失风险。 */
+/** 门户无法判断所有旧微应用的 dirty 状态，系统内统一通过实例级确认桥提示数据丢失风险。 */
 const confirmReload = (): Promise<boolean> =>
-  new Promise(resolve => {
-    Modal.confirm({
-      title: t('common.switchLanguageTitle'),
-      content: t('common.switchLanguageConfirm'),
-      okText: t('common.confirmReload'),
-      cancelText: t('common.cancel'),
-      onOk: () => {
-        resolve(true);
-      },
-      onCancel: () => {
-        resolve(false);
-      },
-    });
+  confirmInCurrentInstance({
+    title: t('common.switchLanguageTitle'),
+    content: t('common.switchLanguageConfirm'),
+    okText: t('common.confirmReload'),
+    cancelText: t('common.cancel'),
   });
 
 const reloadWithLocale = createReloadTransaction<AppLocale>({
@@ -53,7 +46,10 @@ const reloadWithLocale = createReloadTransaction<AppLocale>({
 });
 
 /** 系统内采用完整文档重载，保留当前 URL 的 path/query/hash，不改变现有有效语言。 */
-export const requestLocaleReload = (locale: string): Promise<boolean> => {
+export const requestLocaleReload = (
+  locale: string,
+  preferred?: KeelFeedbackBridge | FeedbackExecutionScope | null
+): Promise<boolean> => {
   if (!isSupportedLocale(locale) || locale === currentAppLocale.value) return Promise.resolve(false);
-  return reloadWithLocale(locale);
+  return runWithFeedbackScope(preferred, () => reloadWithLocale(locale));
 };

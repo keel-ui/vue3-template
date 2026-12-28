@@ -48,8 +48,11 @@ const printUsage = () => {
   --description <描述>           项目描述文案
   --openapi-url <http(s)://url>  OpenAPI JSON 文档地址
   --target-dir <父目录>          项目生成父目录 (默认当前工作目录)
-  --template-commit <sha>       固定模板提交（默认跟随分支最新提交）
-  --latest-template             兼容参数：显式跟随分支最新提交（当前默认行为）
+  --template-url <url>          自定义微应用模板 Git 地址
+  --template-branch <branch>    自定义微应用模板分支
+  --template-commit <sha>       指定完整 40 位 SHA（官方 v4 分支已固定，自定义 v4 模板必填）
+  --latest-template             跟随分支最新提交（仅 v3 可用）
+  --ui-generation <v3|v4>       官方默认 v4 分支，显式 v3 使用 main（自定义分支或 v4 来源需指定代际）
   --sync-deps / --no-sync-deps  试用同主版本升级 / 保持模板锁文件（默认）
   --skills / --no-skills        同步最新 AI Skills / 沿用模板内的 Skills（默认）
   --offline                     只使用已有模板缓存
@@ -104,6 +107,8 @@ const main = async () => {
   if (resolved.dryRun) {
     // eslint-disable-next-line no-console
     console.log('✅ 参数与路径校验通过，dry-run 模式未执行网络或写入操作。');
+    // eslint-disable-next-line no-console
+    console.log(`- 分支: ${resolved.templateBranch}`);
     // eslint-disable-next-line no-console
     console.log(`- 模板提交: ${resolved.templateCommit || resolved.templateBranch}`);
     // eslint-disable-next-line no-console

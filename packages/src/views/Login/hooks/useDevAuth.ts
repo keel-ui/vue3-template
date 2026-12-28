@@ -2,8 +2,8 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
-import { message } from 'ant-design-vue';
 import { applyDevCookie, clearDevCookie, setAuthMode, type AuthMode } from '@/utils/auth';
+import { useScopedMessage } from '@/utils/message';
 
 /**
  * 本地开发认证双模切换与凭据管理 Hook
@@ -11,6 +11,7 @@ import { applyDevCookie, clearDevCookie, setAuthMode, type AuthMode } from '@/ut
 export function useDevAuth() {
   const router = useRouter();
   const { t } = useI18n();
+  const scopedMessage = useScopedMessage();
 
   const activeMode = ref<AuthMode>('bff');
   const cookieInput = ref('');
@@ -59,7 +60,7 @@ export function useDevAuth() {
     if (activeMode.value === 'bff') {
       const cookie = cookieInput.value.trim();
       if (!cookie) {
-        message.warning(t('login.cookieInputWarning'));
+        scopedMessage.warning(t('login.cookieInputWarning'));
         return;
       }
       isSubmitting.value = true;
@@ -72,17 +73,17 @@ export function useDevAuth() {
 
         syncDevServerCookie(cookie);
 
-        message.success(t('login.cookieSaveSuccess'));
+        scopedMessage.success(t('login.cookieSaveSuccess'));
         setTimeout(() => router.push('/'), 500);
       } catch {
-        message.error(t('login.saveError'));
+        scopedMessage.error(t('login.saveError'));
       } finally {
         isSubmitting.value = false;
       }
     } else {
       const token = tokenInput.value.trim();
       if (!token) {
-        message.warning(t('login.inputWarning'));
+        scopedMessage.warning(t('login.inputWarning'));
         return;
       }
       isSubmitting.value = true;
@@ -95,10 +96,10 @@ export function useDevAuth() {
 
         syncDevServerCookie('');
 
-        message.success(t('login.saveSuccess'));
+        scopedMessage.success(t('login.saveSuccess'));
         setTimeout(() => router.push('/'), 500);
       } catch {
-        message.error(t('login.saveError'));
+        scopedMessage.error(t('login.saveError'));
       } finally {
         isSubmitting.value = false;
       }
@@ -111,11 +112,11 @@ export function useDevAuth() {
       localStorage.removeItem('bff_cookie');
       cookieInput.value = '';
       syncDevServerCookie('');
-      message.info(t('login.cookieClearedInfo'));
+      scopedMessage.info(t('login.cookieClearedInfo'));
     } else {
       localStorage.removeItem('access_token');
       tokenInput.value = '';
-      message.info(t('login.clearedInfo'));
+      scopedMessage.info(t('login.clearedInfo'));
     }
   };
 
