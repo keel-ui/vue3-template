@@ -11,6 +11,7 @@
     "sync:skills": "keel-skills sync && pnpm check:skills",
     "check:skills": "node scripts/check-skills.mjs",
     "check:agents": "node scripts/check-agent-rules.mjs",
+    "check:workflows": "node scripts/check-workflows.mjs",
     "build:standalone": "cd packages && pnpm build:standalone",
     "preview": "cd packages && pnpm preview",
     "lint": "eslint packages/src packages/vite.config.ts scripts --fix --cache --cache-location node_modules/.cache/eslint/",
