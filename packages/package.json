@@ -20,7 +20,7 @@
     "@keel-ui/hooks": "^3.3.1",
     "@keel-ui/tokens": "^3.4.0",
     "@keel-ui/utils": "^3.0.1",
-    "antdv-next": "^1.8.7",
+    "antdv-next": "^1.9.0",
     "axios": "^1.11.0",
     "dayjs": "^1.11.23",
     "json-bigint": "^1.0.0",

@@ -21,7 +21,7 @@ export function assertV4TemplateDependencyMatrix(rootPkg, appPkg) {
 
   // 1. UI 承载元包与 Antdv Next 底座（严格 v4 组合，禁止混入旧底座）
   assert.match(String(deps['@keel-ui/components'] ?? ''), /^\^?4\./, '@keel-ui/components 应为 4.x');
-  assert.match(String(deps['antdv-next'] ?? ''), /^\^?1\.8\./, 'antdv-next 应满足 ^1.8.7');
+  assert.match(String(deps['antdv-next'] ?? ''), /^\^?1\.9\./, 'antdv-next 应满足 ^1.9.0');
   assert.match(String(deps['@antdv-next/icons'] ?? ''), /^\^?1\.1\./, '@antdv-next/icons 应满足 ^1.1.2');
   assert.match(String(deps.dayjs ?? ''), /^\^?1\.11\.(?:2[3-9]|[3-9]\d)/, 'dayjs 应满足 ^1.11.23');
 
