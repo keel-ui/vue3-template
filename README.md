@@ -6,7 +6,7 @@ Vue 3 微应用模板，同一份源码可接入 qiankun 门户或独立部署�
 
 ## 运行模板
 
-使用 `.node-version` 或 `.nvmrc` 指定的 Node 24.24.0，包管理器按根目录 `package.json` 的 `packageManager` 固定为 pnpm 12.28.0。安装前确认本机有 GitHub Packages 上 `@keel-ui` 私有包的读取权限。只在用户环境或 CI 的凭据管理中配置认证。
+使用 `.node-version` 或 `.nvmrc` 指定的 Node 24.24.0，包管理器按根目录 `package.json` 的 `packageManager` 固定为 pnpm 12.28.0。`@keel-ui/*` 系列包均已公开发布至 npmjs（`https://registry.npmjs.org/`），无需额外鉴权即可直接安装（如使用企业内部镜像，按需在用户环境或 CI 凭据管理中配置）。
 
 ```sh
 node -v
@@ -41,7 +41,7 @@ pnpm check:skills
 pnpm dev
 ```
 
-模板脚本保留根目录锁文件。默认沿用模板里的 Skills。传入 `--skills` 可从私有源同步最新规则，`--skip-skills` 优先沿用模板副本。如需主动刷新 Keel 依赖，先核对模板脚本的 `--latest-deps` 选项，再检查依赖清单和锁文件差异。脚手架专用脚本会从生成项目移除。
+模板脚本保留根目录锁文件。默认沿用模板里的 Skills。传入 `--skills` 可从 npm 源同步最新规则，`--skip-skills` 优先沿用模板副本。如需主动刷新 Keel 依赖，先核对模板脚本的 `--latest-deps` 选项，再检查依赖清单和锁文件差异。脚手架专用脚本会从生成项目移除。
 
 ## 开发约定
 

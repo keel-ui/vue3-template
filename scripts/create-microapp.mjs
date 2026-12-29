@@ -64,7 +64,7 @@ function printHelp() {
   --api-base <path>              接口 Base 地址 (默认: /api)
   --openapi-url <url>            OpenAPI 地址 (可选)
   --latest-deps                  显式追最新依赖并刷新锁文件（默认沿用模板版本）
-  --skills                       显式从私有源同步最新 Skills（默认沿用模板副本）
+  --skills                       显式从 npm 源同步最新 Skills（默认沿用模板副本）
   --skip-skills                  由调用方负责技能同步，优先于 --skills
   --no-summary                   不打印结尾的 Created microapp / Next steps（由调用方负责）
   --interactive                  进入交互式模式 (如不带任何参数也会进入)
