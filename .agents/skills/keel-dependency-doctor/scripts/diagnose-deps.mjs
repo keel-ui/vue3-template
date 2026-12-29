@@ -476,8 +476,8 @@ export function diagnosePackageManifest(pkg, requestedMode = 'auto', files = [])
           code: 'KEEL_WRONG_UI_PEER',
           pkg: forbidden,
           version: allDeps[forbidden],
-          message: `Keel v4 项目禁止依赖旧底座 "${forbidden}"，请替换为 antdv-next@^1.8.7 / @antdv-next/icons@^1.1.2。`,
-          fix: `pnpm remove ${forbidden} && pnpm add ${forbidden.includes('icons') ? '@antdv-next/icons@^1.1.2' : 'antdv-next@^1.8.7'}`,
+          message: `Keel v4 项目禁止依赖旧底座 "${forbidden}"，请替换为 antdv-next@^1.9.0 / @antdv-next/icons@^1.1.2。`,
+          fix: `pnpm remove ${forbidden} && pnpm add ${forbidden.includes('icons') ? '@antdv-next/icons@^1.1.2' : 'antdv-next@^1.9.0'}`,
           migration: `${activeMigration} --dry-run`,
         });
       }
