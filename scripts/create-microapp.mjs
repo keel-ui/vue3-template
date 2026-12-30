@@ -501,9 +501,18 @@ async function main() {
   await ensureDir(path.join(targetRoot, 'specs/archive'))
   await fs.writeFile(path.join(targetRoot, 'specs/archive/.gitkeep'), '', 'utf8')
 
-  // 只移除脚手架专用脚本，保留项目运行时依赖的脚本
+  // 只移除脚手架与模板仓库专用脚本，保留项目运行时依赖的脚本
   await deletePath(path.join(targetRoot, 'scripts/create-microapp.mjs'))
   await deletePath(path.join(targetRoot, 'scripts/update-keel-versions.mjs'))
+  await deletePath(path.join(targetRoot, 'scripts/pack-template-package.mjs'))
+
+  // 移除仅属于模板仓自身的 pack:template 脚本
+  await updateJson(path.join(targetRoot, 'package.json'), json => {
+    if (json.scripts && Object.prototype.hasOwnProperty.call(json.scripts, 'pack:template')) {
+      delete json.scripts['pack:template']
+    }
+    return json
+  })
 
   // Ensure pnpm workspace and lockfile exist
   const srcWorkspace = path.join(repoRoot, 'pnpm-workspace.yaml')

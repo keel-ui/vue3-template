@@ -15,6 +15,7 @@
     "audit:keel": "node scripts/audit-keel.mjs",
     "surface:check": "keel-mcp surface --consumer . --check --contract-version 1.0.0 --require-capability preview --json",
     "upgrade:keel": "npx -y @keel-ui/create@latest --upgrade .",
+    "pack:template": "node scripts/pack-template-package.mjs",
     "clean:demo": "node scripts/clean-demo.mjs",
     "check:skills": "node scripts/check-skills.mjs",
     "check:agents": "node scripts/check-agent-rules.mjs",

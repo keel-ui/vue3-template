@@ -86,6 +86,7 @@ coverage/
 # Temporary folders
 tmp/
 temp/
+dist-template/
 packages/dist/
 packages/node_modules/
 packages/.DS_Store

@@ -137,7 +137,7 @@ overrides: ({ command, isPreview }) => {
 | `pnpm verify` | 开启循环依赖检查，依次执行 Lint、格式校验和类型检查 |
 | `pnpm test` | 路由桥接、架构、样式、预算、ESLint 与 Orval 契约测试 |
 | `pnpm test:browser` | 验证独立页面与模拟门户的生产产物，运行前用 `pnpm exec playwright install chromium` 安装浏览器 |
-| `pnpm build:ci` | 执行 `verify` 后构建微应用。雨燕部署目标使用 `pnpm build` |
+| `pnpm build:ci` | 执行 `verify` 后构建微应用；常规 CI 或容器部署使用 `pnpm build` |
 | `pnpm build`、`pnpm build:standalone` | 分别生成微应用、独立部署产物，含预压缩和默认页预算检查 |
 
 两种构建都会覆盖 `packages/dist/`，比较时请先保存各自的 `page-budget.json`。两种模式的默认页原始资源上限均为 4,000,000 字节。详见[性能验收](PERFORMANCE.md)和[兼容性设计](docs/architecture/performance-and-compatibility.md)。
@@ -158,11 +158,15 @@ overrides: ({ command, isPreview }) => {
 
 ### 可选的静态镜像
 
-使用 BuildKit，将 `PNPM_AUTH_FILE` 指向仓库外由凭据管理系统提供的 [pnpm 认证文件](https://pnpm.io/npmrc)，包含所需私有源的只读认证。通过 [BuildKit secret](https://docs.docker.com/build/building/secrets/) 仅在下载依赖时挂载。不要把凭据放在构建参数、环境文件或镜像层中。
+公网 npmjs 零配置即可直接构建静态镜像；如使用企业私有源，可通过 [BuildKit secret](https://docs.docker.com/build/building/secrets/) 仅在下载依赖时挂载只读 [pnpm 认证文件](https://pnpm.io/npmrc)（`required=false`），切勿将凭据写入构建参数、环境文件或镜像层。
 
 ```sh
+# 公网默认构建（零凭据）
+docker build --build-arg BUILD_MODE=micro -t quality-app:micro .
+docker build --build-arg BUILD_MODE=standalone -t quality-app:standalone .
+
+# 私有源按需挂载认证文件
 docker build --secret id=pnpm_auth,src="$PNPM_AUTH_FILE" --build-arg BUILD_MODE=micro -t quality-app:micro .
-docker build --secret id=pnpm_auth,src="$PNPM_AUTH_FILE" --build-arg BUILD_MODE=standalone -t quality-app:standalone .
 ```
 
 镜像用非 root Nginx 在容器内监听 `3100`，从构建后的启动样式 URL 读取实际部署前缀，支持字母、数字、下划线和连字符组成的多级目录。默认模式为 `micro`。网关需原样保留资源路径，并将 `/api/` 交给后端服务。镜像仅提供静态文件，支持 gzip 静态协商，未内置后端或 Brotli 服务模块。
