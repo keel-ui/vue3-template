@@ -9,13 +9,13 @@ on:
         default: ""
         type: string
       dist_tag:
-        description: "npm dist-tag for @keel-ui/template-vue3"
+        description: "npm dist-tag for @keel-ui/template-vue3 (avoid SemVer ranges like v4)"
         required: false
-        default: "v4"
+        default: "latest"
         type: choice
         options:
-          - v4
           - latest
+          - gen-v4
           - next
       dry_run:
         description: "Dry-run mode (full preflight, pack & npm publish --dry-run without mutating npm or git)"
@@ -252,7 +252,7 @@ jobs:
           }
 
           const registry = 'https://registry.npmjs.org/';
-          const distTag = process.env.DIST_TAG || 'v4';
+          const distTag = process.env.DIST_TAG || 'latest';
           const dryRun = process.env.DRY_RUN === 'true';
           const isPublicRepo = process.env.GITHUB_REPOSITORY_VISIBILITY === 'public';
 
@@ -285,7 +285,7 @@ jobs:
           DIST_TAG: ${{ inputs.dist_tag }}
           TARGET_SHA: ${{ github.sha }}
         run: |
-          TAG_NAME="template-${DIST_TAG}@${RELEASE_VERSION}"
+          TAG_NAME="template-vue3@${RELEASE_VERSION}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
