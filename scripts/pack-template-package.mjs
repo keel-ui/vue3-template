@@ -53,6 +53,7 @@ const EXCLUDED_FILES = new Set([
   'packages/.env.production.standalone.local',
   'docs/architecture/historical-findings.md',
   'scripts/pack-template-package.mjs',
+  '.github/workflows/release-template.yml',
 ]);
 
 /** 解析命令行参数。 */

@@ -1,0 +1,305 @@
+name: Release Template Package to npmjs
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Template npm package version (e.g. 4.0.1; leave blank to use root package.json version)"
+        required: false
+        default: ""
+        type: string
+      dist_tag:
+        description: "npm dist-tag for @keel-ui/template-vue3"
+        required: false
+        default: "v4"
+        type: choice
+        options:
+          - v4
+          - latest
+          - next
+      dry_run:
+        description: "Dry-run mode (full preflight, pack & npm publish --dry-run without mutating npm or git)"
+        required: false
+        default: false
+        type: boolean
+      skip_ci_check:
+        description: "Skip waiting for CI Checks workflow (use only for initial bootstrap)"
+        required: false
+        default: false
+        type: boolean
+
+# 顶层全拒绝，按 Stage 最小权限物理隔离（Pack 零写权限 / Publish 零依赖安装）
+permissions: {}
+
+# 严格串行互斥，防止并发发版冲突
+concurrency:
+  group: release-template-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Stage 1（只读 · 零安装 · 零 OIDC）：分支护栏 + CI 守门 + 纯 Node 打包与 SHA-512 摘要生成
+  preflight-and-pack:
+    name: Preflight & Pack Template Tarball
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+      tarball_name: ${{ steps.pack.outputs.tarball_name }}
+      sha512: ${{ steps.pack.outputs.sha512 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js (Zero Install)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+
+      - name: Enforce Branch Guard & Workflow Security Check
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          node scripts/check-workflows.mjs
+          if [ "$DRY_RUN" != "true" ] && [ "$GITHUB_REF" != "refs/heads/v4" ]; then
+            echo "❌ 正式发布 @keel-ui/template-vue3 仅允许在 v4 分支执行（当前: $GITHUB_REF）"
+            exit 1
+          fi
+
+      - name: Wait & Verify CI Checks
+        if: ${{ inputs.skip_ci_check != true }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          node - <<'EOF'
+          const repo = process.env.GITHUB_REPOSITORY;
+          const sha = process.env.TARGET_SHA;
+          const token = process.env.GITHUB_TOKEN;
+          const maxWaitMs = 10 * 60 * 1000;
+          const pollMs = 15 * 1000;
+          const startedAt = Date.now();
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+          async function checkOnce() {
+            const url = `https://api.github.com/repos/${repo}/actions/runs?head_sha=${sha}&per_page=20`;
+            const res = await fetch(url, {
+              headers: {
+                Accept: 'application/vnd.github+json',
+                Authorization: `Bearer ${token}`,
+                'User-Agent': 'keel-vue3-template-release',
+              },
+            });
+            if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+            const data = await res.json();
+            return (data.workflow_runs || []).filter(
+              r => r.name === 'CI Checks' || (r.path && r.path.endsWith('/ci.yml'))
+            );
+          }
+
+          (async () => {
+            while (Date.now() - startedAt < maxWaitMs) {
+              const runs = await checkOnce();
+              if (runs.length > 0) {
+                const latest = runs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+                if (latest.status === 'completed') {
+                  if (latest.conclusion === 'success') {
+                    console.log(`✅ CI Checks 已通过 (run #${latest.id}, sha ${sha.slice(0, 7)})`);
+                    return;
+                  }
+                  console.error(`❌ CI Checks 未通过: ${latest.conclusion} (${latest.html_url})`);
+                  process.exit(1);
+                }
+                console.log(`⏳ 等待 CI Checks 完成 (status=${latest.status}, run #${latest.id})...`);
+              } else {
+                console.log(`⏳ 尚未查询到 ${sha.slice(0, 7)} 的 CI Checks 记录，稍后重试...`);
+              }
+              await sleep(pollMs);
+            }
+            console.error('❌ 等待 CI Checks 超时');
+            process.exit(1);
+          })().catch(err => {
+            console.error(`❌ CI 校验异常: ${err.message}`);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Pack Immutable @keel-ui/template-vue3 Tarball
+        id: pack
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          node --input-type=module - <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const rootPkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const version = (process.env.INPUT_VERSION || rootPkg.version || '').trim();
+          if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+            console.error(`❌ 非法 SemVer 版本号: "${version}"`);
+            process.exit(1);
+          }
+
+          execFileSync(
+            process.execPath,
+            [
+              'scripts/pack-template-package.mjs',
+              '--version',
+              version,
+              '--branch',
+              process.env.GITHUB_REF_NAME || 'v4',
+              '--commit',
+              process.env.GITHUB_SHA || '',
+              '--out-dir',
+              'dist-template',
+            ],
+            { stdio: 'inherit' }
+          );
+
+          const tarballName = `keel-ui-template-vue3-${version}.tgz`;
+          const tarballPath = path.join('dist-template', tarballName);
+          const buf = fs.readFileSync(tarballPath);
+          const sha512 = `sha512-${crypto.createHash('sha512').update(buf).digest('base64')}`;
+          const meta = {
+            packageName: '@keel-ui/template-vue3',
+            version,
+            tarballName,
+            bytes: buf.length,
+            sha512,
+            branch: process.env.GITHUB_REF_NAME || 'v4',
+            commit: process.env.GITHUB_SHA || '',
+          };
+          fs.writeFileSync(path.join('dist-template', 'release-meta.json'), `${JSON.stringify(meta, null, 2)}\n`);
+
+          fs.appendFileSync(
+            process.env.GITHUB_OUTPUT,
+            `version=${version}\ntarball_name=${tarballName}\nsha512=${sha512}\n`
+          );
+          EOF
+
+      - name: Upload Immutable Template Release Bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: keel-template-release-bundle
+          path: |
+            dist-template/keel-ui-template-vue3-*.tgz
+            dist-template/release-meta.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # Stage 2（独立特权 · 零 pnpm install）：复核 SHA-512 -> OIDC 幂等发布至 npmjs -> 创建 Git Tag & Release
+  publish:
+    name: Publish to npmjs (OIDC) & GitHub Release
+    needs: [preflight-and-pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js & npmjs OIDC Auth
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.24.0"
+          package-manager-cache: false
+          registry-url: ${{ secrets.NPM_TOKEN != '' && 'https://registry.npmjs.org' || '' }}
+
+      - name: Download Immutable Template Release Bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: keel-template-release-bundle
+          path: dist-template
+
+      - name: Verify Digest & Publish @keel-ui/template-vue3
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EXPECTED_SHA512: ${{ needs.preflight-and-pack.outputs.sha512 }}
+          GITHUB_REPOSITORY_VISIBILITY: ${{ github.event.repository.visibility }}
+        run: |
+          node --input-type=module - <<'EOF'
+          import { execFileSync } from 'node:child_process';
+          import crypto from 'node:crypto';
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const meta = JSON.parse(fs.readFileSync('dist-template/release-meta.json', 'utf8'));
+          const tarballPath = path.join('dist-template', meta.tarballName);
+          const buf = fs.readFileSync(tarballPath);
+          const actualSha512 = `sha512-${crypto.createHash('sha512').update(buf).digest('base64')}`;
+          if (actualSha512 !== meta.sha512 || actualSha512 !== process.env.EXPECTED_SHA512) {
+            console.error('❌ Tarball SHA-512 摘要校验失败，中止发布');
+            process.exit(1);
+          }
+
+          const registry = 'https://registry.npmjs.org/';
+          const distTag = process.env.DIST_TAG || 'v4';
+          const dryRun = process.env.DRY_RUN === 'true';
+          const isPublicRepo = process.env.GITHUB_REPOSITORY_VISIBILITY === 'public';
+
+          (async () => {
+            const checkUrl = `${registry}%40keel-ui%2Ftemplate-vue3/${encodeURIComponent(meta.version)}`;
+            const existing = await fetch(checkUrl, { headers: { Accept: 'application/json' } });
+            if (existing.ok) {
+              console.log(`ℹ️ @keel-ui/template-vue3@${meta.version} 已存在于 npmjs，幂等跳过发布。`);
+              return;
+            }
+
+            const args = ['publish', tarballPath, '--access', 'public', '--tag', distTag, '--registry', registry];
+            if (isPublicRepo && !dryRun) args.push('--provenance');
+            if (dryRun) args.push('--dry-run');
+
+            console.log(`🚀 执行: npm ${args.join(' ')}`);
+            execFileSync('npm', args, { stdio: 'inherit' });
+          })().catch(err => {
+            console.error(`❌ 发布失败: ${err.message}`);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Create Annotated Git Tag & GitHub Release with Tarball
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ needs.preflight-and-pack.outputs.version }}
+          TARBALL_NAME: ${{ needs.preflight-and-pack.outputs.tarball_name }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          TAG_NAME="template-${DIST_TAG}@${RELEASE_VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if ! git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
+            git tag -a "$TAG_NAME" "$TARGET_SHA" -m "release(@keel-ui/template-vue3): ${RELEASE_VERSION} (${DIST_TAG})"
+            git push origin "refs/tags/${TAG_NAME}"
+          else
+            echo "ℹ️ Git Tag ${TAG_NAME} 已存在，跳过创建。"
+          fi
+
+          if ! gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release create "$TAG_NAME" "dist-template/${TARBALL_NAME}" "dist-template/release-meta.json" \
+              --title "@keel-ui/template-vue3@${RELEASE_VERSION}" \
+              --notes "Keel UI v4 官方微应用模板包（dist-tag: \`${DIST_TAG}\`，commit: \`${TARGET_SHA}\`）。可直接配合 \`npx @keel-ui/create --template-tarball <url>\` 离线消费。"
+          else
+            echo "ℹ️ GitHub Release ${TAG_NAME} 已存在，跳过创建。"
+          fi
