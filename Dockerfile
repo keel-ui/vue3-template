@@ -5,8 +5,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/package.json ./packages/
 RUN npm install --global "$(node -p "require('./package.json').packageManager")"
-# 仅下载依赖时挂载私有源认证。安装脚本和构建在无网络、无凭据的层内执行。
-RUN --mount=type=secret,id=pnpm_auth,target=/root/.config/pnpm/auth.ini,required=true pnpm fetch
+# 仅下载依赖时可选挂载私有源认证（公网 npmjs 零配置即可直接构建；私有源按需传 --secret id=pnpm_auth,...）。
+RUN --mount=type=secret,id=pnpm_auth,target=/root/.config/pnpm/auth.ini,required=false pnpm fetch
 RUN --network=none HUSKY=0 pnpm install --offline --frozen-lockfile
 
 COPY packages/ ./packages/

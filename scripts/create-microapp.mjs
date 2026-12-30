@@ -58,11 +58,14 @@ function printHelp() {
 
 选项:
   --name <string>                微应用名称 (默认: microapp-<timestamp>)
+  --name-zh <string>             微应用中文名称 (可选)
+  --description <string>         微应用描述 (可选)
   --target-dir <path>            目标目录 (默认: 上级目录 ../)
   --port <number>                本地开发端口 (默认: 8081)
   --active-rule <path>           微应用激活路由前缀 (默认: /subApp/<name>)
   --api-base <path>              接口 Base 地址 (默认: /api)
   --openapi-url <url>            OpenAPI 地址 (可选)
+  --clean                        创建后自动清理 Demo 示例与示例 OpenAPI
   --latest-deps                  显式追最新依赖并刷新锁文件（默认沿用模板版本）
   --skills                       显式从 npm 源同步最新 Skills（默认沿用模板副本）
   --skip-skills                  由调用方负责技能同步，优先于 --skills
@@ -397,7 +400,7 @@ async function main() {
     return
   }
 
-  for (const key of ['name', 'target-dir', 'port', 'active-rule', 'api-base', 'proxy-target', 'openapi-url']) {
+  for (const key of ['name', 'name-zh', 'description', 'target-dir', 'port', 'active-rule', 'api-base', 'proxy-target', 'openapi-url']) {
     if (args[key] === true) throw new Error(`--${key} 缺少参数值`)
   }
 
@@ -486,8 +489,10 @@ async function main() {
       'node_modules/**',
       'packages/node_modules/**',
       'packages/dist/**',
+      'packages/mock/**',
       '.codegraph/**',
       'specs/archive/**',
+      'docs/architecture/historical-findings.md',
       'dist/**',
     ],
   })
@@ -514,24 +519,47 @@ async function main() {
     await fs.copyFile(srcRootLock, dstRootLock)
   }
 
-  // Replace index.html container id with appName
-  await replaceInFile(path.join(targetRoot, 'packages/index.html'), [[/%VITE_SUB_APP_NAME%/g, appName]])
+  // 更新 index.html 标题为应用中文名或英文名
+  const appTitle = String(args['name-zh'] || appName).replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[ch])
+  await replaceInFile(path.join(targetRoot, 'packages/index.html'), [[/<title>[\s\S]*?<\/title>/i, `<title>${appTitle}</title>`]])
 
-  // Update vite server port and origin
+  // Update vite server port and origin (仅替换配置项，避免误伤注释)
   const viteConfigPath = path.join(targetRoot, 'packages/vite.config.ts')
   await replaceInFile(viteConfigPath, [
-    [/port:\s*\d+/g, `port: ${port}`],
-    [/origin:\s*'http:\/\/localhost:\d+'/g, `origin: 'http://localhost:${port}'`]
+    [/(\bport:\s*)\d+/, `$1${port}`],
+    [/(\borigin:\s*')http:\/\/localhost:\d+(')/, `$1http://localhost:${port}$2`]
   ])
 
   // Update micro-config.json
   const fullActiveRule = normalizeFullActiveRule(activeRule, appName)
+  const subAppName = fullActiveRule.replace(/^\/subApp\//, '') || appName
+  const displayName = String(args['name-zh'] || appName)
+  const appDesc = String(args.description || `${displayName}（qiankun 微前端子应用）`)
   await updateJson(path.join(targetRoot, 'micro-config.json'), json => {
+    json.name = displayName
+    json.description = appDesc
     json.app = json.app || {}
-    json.app.name = appName
+    json.app.name = displayName
+    json.app.subAppName = subAppName
+    json.app.description = appDesc
     json.app.port = port
     json.app.entry = `http://localhost:${port}${fullActiveRule}/`
     json.app.activeRule = fullActiveRule
+    json.development = json.development || {}
+    json.development.proxy = {
+      [apiBase]: {
+        target: proxyTarget,
+        changeOrigin: true,
+      },
+    }
+    json.production = json.production || {}
+    json.production.publicPath = `/${subAppName}/`
     return json
   })
 

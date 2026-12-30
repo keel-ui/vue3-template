@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "app": {
     "name": "数据中台微应用",
+    "subAppName": "dataSource",
     "description": "数据中台业务功能模块",
     "path": "packages",
     "entry": "http://localhost:8081/subApp/dataSource/",
@@ -12,15 +13,15 @@
     "framework": "vue3",
     "activeRule": "/subApp/dataSource",
     "container": "#microapp-container",
-    "features": ["数据管理", "业务页面", "API 服务", "Mock 服务", "独立部署"]
+    "features": ["数据管理", "业务页面", "API 服务", "独立部署"]
   },
   "shared": {
     "dependencies": {
       "vue": "^3.5.47",
       "vue-router": "5.7.1",
       "pinia": "4.1.0",
-      "ant-design-vue": "^4.0.7",
-      "@ant-design/icons-vue": "^7.0.1"
+      "antdv-next": "^1.9.0",
+      "@antdv-next/icons": "^1.1.2"
     },
     "devDependencies": {
       "@vitejs/plugin-vue": "6.1.1",
@@ -31,15 +32,15 @@
   },
   "development": {
     "proxy": {
-      "/api": {
-        "target": "http://localhost:3000",
+      "/api/dataSource": {
+        "target": "http://127.0.0.1:3000",
         "changeOrigin": true
       }
     },
     "cors": true
   },
   "production": {
-    "publicPath": "/",
+    "publicPath": "/dataSource/",
     "outputDir": "dist",
     "assetsDir": "assets",
     "cdn": {
@@ -47,7 +48,7 @@
       "externals": {
         "vue": "Vue",
         "vue-router": "VueRouter",
-        "ant-design-vue": "antd"
+        "antdv-next": "antd"
       }
     }
   },

@@ -9,57 +9,81 @@ import test from 'node:test';
 const repoRoot = resolve(import.meta.dirname, '..');
 
 /**
- * 逐包校验模板依赖清单是否符合目标 Keel UI v4 兼容组合（区分 UI 底座 4.x 与 v3-foundation 工程层 3.x）。
+ * 解析标准 SemVer 声明的主/次/修订号，避免脆弱的正则硬编码在次版本升级（如 1.9.0 -> 1.10.0）时误报。
+ *
+ * @param {unknown} rawSpec 版本范围声明
+ * @returns {[number, number, number] | null}
+ */
+function parseSimpleSemver(rawSpec) {
+  const match = /^[~^]?v?(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/.exec(String(rawSpec ?? '').trim());
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/**
+ * 校验版本声明处于指定主版本且不低于最低基线（major === expectedMajor && version >= minTuple）。
+ *
+ * @param {unknown} rawSpec 版本声明
+ * @param {number} expectedMajor 期望主版本
+ * @param {[number, number, number]} minTuple 最低版本元组
+ * @param {string} message 断言提示
+ */
+function assertSameMajorAtLeast(rawSpec, expectedMajor, minTuple, message) {
+  const tuple = parseSimpleSemver(rawSpec);
+  assert.ok(tuple, `${message}（无法解析版本声明: ${String(rawSpec)}）`);
+  assert.equal(tuple[0], expectedMajor, `${message}（实际为 ${String(rawSpec)}）`);
+  const cmp = tuple[1] - minTuple[1] || tuple[2] - minTuple[2];
+  assert.ok(cmp >= 0, `${message}（实际为 ${String(rawSpec)}）`);
+}
+
+/**
+ * 逐包校验微应用依赖清单是否符合目标 Keel UI v4 兼容组合（区分 UI 底座 4.x 与 v3-foundation 工程层 3.x）。
  *
  * @param {Record<string, any>} rootPkg 根 package.json
  * @param {Record<string, any>} appPkg packages/package.json
  */
-export function assertV4TemplateDependencyMatrix(rootPkg, appPkg) {
+export function assertV4DependencyMatrix(rootPkg, appPkg) {
   const deps = appPkg.dependencies ?? {};
   const devDeps = appPkg.devDependencies ?? {};
   const rootDevDeps = rootPkg.devDependencies ?? {};
 
   // 1. UI 承载元包与 Antdv Next 底座（严格 v4 组合，禁止混入旧底座）
-  assert.match(String(deps['@keel-ui/components'] ?? ''), /^\^?4\./, '@keel-ui/components 应为 4.x');
-  assert.match(String(deps['antdv-next'] ?? ''), /^\^?1\.9\./, 'antdv-next 应满足 ^1.9.0');
-  assert.match(String(deps['@antdv-next/icons'] ?? ''), /^\^?1\.1\./, '@antdv-next/icons 应满足 ^1.1.2');
-  assert.match(String(deps.dayjs ?? ''), /^\^?1\.11\.(?:2[3-9]|[3-9]\d)/, 'dayjs 应满足 ^1.11.23');
+  assertSameMajorAtLeast(deps['@keel-ui/components'], 4, [4, 0, 0], '@keel-ui/components 应为 4.x');
+  assertSameMajorAtLeast(deps['antdv-next'], 1, [1, 9, 0], 'antdv-next 应满足 ^1.9.0 及以上 1.x');
+  assertSameMajorAtLeast(deps['@antdv-next/icons'], 1, [1, 1, 2], '@antdv-next/icons 应满足 ^1.1.2 及以上 1.x');
+  assertSameMajorAtLeast(deps.dayjs, 1, [1, 11, 23], 'dayjs 应满足 ^1.11.23 及以上 1.x');
 
   for (const legacy of ['ant-design-vue', '@ant-design/icons-vue', '@formily/core', '@formily/vue', '@formily/antdv']) {
-    assert.equal(deps[legacy], undefined, `v4 模板禁止直接依赖 ${legacy}`);
-    assert.equal(devDeps[legacy], undefined, `v4 模板 devDependencies 禁止依赖 ${legacy}`);
-    assert.equal(rootDevDeps[legacy], undefined, `v4 模板根 devDependencies 禁止依赖 ${legacy}`);
+    assert.equal(deps[legacy], undefined, `v4 工程禁止直接依赖 ${legacy}`);
+    assert.equal(devDeps[legacy], undefined, `v4 工程 devDependencies 禁止依赖 ${legacy}`);
+    assert.equal(rootDevDeps[legacy], undefined, `v4 工程根 devDependencies 禁止依赖 ${legacy}`);
   }
 
-  // 2. UI 中立能力包与五大工程基础包（v3-foundation 拓扑，不机械跟升 4.x）
-  const expectedAppDeps = {
-    '@keel-ui/app-runtime': /^\^?3\.[2-9]\d*\./,
-    '@keel-ui/hooks': /^\^?3\.[3-9]\d*\./,
-    '@keel-ui/tokens': /^\^?3\.[3-9]\d*\./,
-    '@keel-ui/utils': /^\^?3\./,
-  };
-  for (const [name, pattern] of Object.entries(expectedAppDeps)) {
+  // 2. UI 中立能力包与工程基础包（允许在同主版本内向上演进）
+  const expectedAppDeps = [
+    ['@keel-ui/app-runtime', 3, [3, 2, 0]],
+    ['@keel-ui/hooks', 3, [3, 3, 0]],
+    ['@keel-ui/tokens', 3, [3, 3, 0]],
+    ['@keel-ui/utils', 3, [3, 0, 0]],
+  ];
+  for (const [name, major, minTuple] of expectedAppDeps) {
     assert.ok(deps[name], `packages/package.json 缺少依赖 ${name}`);
-    assert.match(deps[name], pattern, `${name} 版本范围不满足兼容基线，实际为 ${deps[name]}`);
+    assertSameMajorAtLeast(deps[name], major, minTuple, `${name} 版本范围不满足兼容基线`);
   }
 
   for (const name of ['@keel-ui/tsconfig', '@keel-ui/vite-config']) {
     assert.ok(devDeps[name], `packages/package.json 缺少工程基础包 ${name}`);
-    assert.match(devDeps[name], /^\^?4\./, `${name} 在 v4 已切换至 antdv-next 契约，版本应为 4.x，实际为 ${devDeps[name]}`);
+    assertSameMajorAtLeast(devDeps[name], 4, [4, 0, 0], `${name} 在 v4 应为 4.x`);
   }
 
   assert.ok(rootDevDeps['@keel-ui/eslint-config'], '根 package.json 缺少工程基础包 @keel-ui/eslint-config');
-  assert.match(
-    rootDevDeps['@keel-ui/eslint-config'],
-    /^\^?4\./,
-    `@keel-ui/eslint-config 在 v4 已拦截旧底座，版本应为 4.x，实际为 ${rootDevDeps['@keel-ui/eslint-config']}`
-  );
+  assertSameMajorAtLeast(rootDevDeps['@keel-ui/eslint-config'], 4, [4, 0, 0], '@keel-ui/eslint-config 在 v4 应为 4.x');
+
   assert.ok(rootDevDeps['@keel-ui/orval-config'], '根 package.json 缺少工程基础包 @keel-ui/orval-config');
-  assert.match(
-    rootDevDeps['@keel-ui/orval-config'],
-    /^\^?3\./,
-    `@keel-ui/orval-config 保持 3.x 向后兼容，实际为 ${rootDevDeps['@keel-ui/orval-config']}`
-  );
+  assertSameMajorAtLeast(rootDevDeps['@keel-ui/orval-config'], 3, [3, 0, 0], '@keel-ui/orval-config 应满足 3.x 基线');
+
+  assert.ok(rootDevDeps['@keel-ui/mcp'], '根 package.json 缺少 @keel-ui/mcp，无法离线执行 pnpm exec keel-mcp');
+  assertSameMajorAtLeast(rootDevDeps['@keel-ui/mcp'], 4, [4, 0, 0], '@keel-ui/mcp 在 v4 应为 4.x');
 }
 
 test('Keel UI v4 轻量化工程底座契约：构建插件与微应用运行时统一收敛至 @keel-ui/* 工程包', async () => {
@@ -75,15 +99,23 @@ test('Keel UI v4 轻量化工程底座契约：构建插件与微应用运行时
   assert.doesNotMatch(viteConfig, /ant-design-vue/);
 });
 
-test('Keel UI v4 逐包依赖兼容矩阵：校验 v4 UI 与 v3-foundation 工程层组合并保留 v3 混装反例', async () => {
+test('Keel UI v4 逐包依赖兼容矩阵：校验 v4 UI 与工程层组合、兼容次版本演进并拦截混装反例', async () => {
   const rootPkg = JSON.parse(await readFile(resolve(repoRoot, 'package.json'), 'utf8'));
   const appPkg = JSON.parse(await readFile(resolve(repoRoot, 'packages/package.json'), 'utf8'));
-  assertV4TemplateDependencyMatrix(rootPkg, appPkg);
+  assertV4DependencyMatrix(rootPkg, appPkg);
+
+  // 正例：antdv-next 升级至 1.10.0+ 等同主版本演进必须平滑通过
+  assert.doesNotThrow(() =>
+    assertV4DependencyMatrix(rootPkg, {
+      ...appPkg,
+      dependencies: { ...appPkg.dependencies, 'antdv-next': '^1.10.2', '@antdv-next/icons': '^1.2.0' },
+    })
+  );
 
   // 反例 1：回退到旧 v3 @keel-ui/components 必须失败
   assert.throws(
     () =>
-      assertV4TemplateDependencyMatrix(rootPkg, {
+      assertV4DependencyMatrix(rootPkg, {
         ...appPkg,
         dependencies: { ...appPkg.dependencies, '@keel-ui/components': '^3.6.1' },
       }),
@@ -93,7 +125,7 @@ test('Keel UI v4 逐包依赖兼容矩阵：校验 v4 UI 与 v3-foundation 工�
   // 反例 2：混装旧底座 ant-design-vue 或 @ant-design/icons-vue 必须失败
   assert.throws(
     () =>
-      assertV4TemplateDependencyMatrix(rootPkg, {
+      assertV4DependencyMatrix(rootPkg, {
         ...appPkg,
         dependencies: { ...appPkg.dependencies, 'ant-design-vue': '^4.2.6' },
       }),
@@ -101,7 +133,7 @@ test('Keel UI v4 逐包依赖兼容矩阵：校验 v4 UI 与 v3-foundation 工�
   );
   assert.throws(
     () =>
-      assertV4TemplateDependencyMatrix(rootPkg, {
+      assertV4DependencyMatrix(rootPkg, {
         ...appPkg,
         dependencies: { ...appPkg.dependencies, '@ant-design/icons-vue': '^7.0.1' },
       }),

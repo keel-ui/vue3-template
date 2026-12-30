@@ -11,6 +11,7 @@ import { defineKeelViteConfig } from '@keel-ui/vite-config';
 export default defineKeelViteConfig({
   root: import.meta.dirname,
   port: 8081,
+  mock: false,
   optimizeDepsExclude: ['@/api/generated/quality'],
 
   // 多服务联调示例（仅本地开发生效，避免影响 pnpm build）：
